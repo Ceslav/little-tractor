@@ -2,7 +2,8 @@
   const {at,use,dot,rect,many,landscape,background,bucket,smoke,hand,splash}=window.Farm;
   const $=s=>document.querySelector(s), world=$('#world'), dialog=$('dialog');
   $('#farm').innerHTML=landscape();
-  const config={limit:5,auto:true,level:3,streak:0,correct:0,attempts:0,model:0,sound:true,quiz:true,wins:0};
+  const maximum=10;
+  const config={limit:maximum,auto:true,level:3,streak:0,correct:0,attempts:0,model:0,sound:true,quiz:true,wins:0};
   const defaults={musicVolume:32,voiceVolume:100,effectVolume:100,natureVolume:25};
   const volumes=Object.keys(defaults);
   const integer=(value,min=0,max=Number.MAX_SAFE_INTEGER,fallback=0)=>
@@ -10,7 +11,8 @@
   let saved={};
   try { saved=JSON.parse(localStorage.tractorFarm)||{}; } catch {}
   for(const key of ['sound','quiz','auto','music'])config[key]=saved[key]!==false;
-  for(const key of ['limit','level'])config[key]=integer(saved[key],1,5,config[key]);
+  for(const key of ['limit','level'])config[key]=integer(saved[key],1,maximum,config[key]);
+  if(saved.limit===5&&saved.digits?.length===5&&config.auto)config.limit=maximum;
   for(const key of ['attempts','wins'])config[key]=integer(saved[key]);
   config.correct=integer(saved.correct,0,config.attempts);
   config.streak=integer(saved.streak,0,1);
@@ -21,7 +23,7 @@
   const garage=saved.garage||{};
   config.garage={color:integer(garage.color,0,4),wheels:integer(garage.wheels,0,3),
     tool:integer(garage.tool,0,3),trailer:garage.trailer===true};
-  config.digits=Array.from({length:5},(_,i)=>{
+  config.digits=Array.from({length:maximum},(_,i)=>{
     const row=saved.digits?.[i],attempts=integer(row?.attempts);
     return {attempts,correct:integer(row?.correct,0,attempts)};
   });
@@ -279,7 +281,7 @@
   const isQuiz=()=>stage==='quiz'||adventures.quizzes.includes(stage);
   function instruction(){
     if(adventures.instruction())return adventures.instruction();
-    if(stage==='load')return loadClips[target];
+    if(stage==='load')return loadClips[target]||`load${target}`;
     if(stage==='fuel')return [null,28,29,5][shortGoal()];
     if(stage==='wheels'&&choices===1)return 33;
     if(choices===1&&(stage==='wash'||stage==='brush'))return `${stage}-one`;
@@ -338,6 +340,8 @@
     });
   }
   function counter(n,max){
+    if(max>5)return at(706,166,1,`<g id="counter">${rect(-184,-53,368,106,48,'#fffdf2')}${text(-119,26,72,spokenCount||n,blue)}
+      ${many(max,i=>at(-31+i%5*45,i<5?-21:21,1,dot(0,0,18,blue)+dot(0,0,13,i<count?'#ffbf00':'white')))}</g>`);
     return at(640,167,.94,`<g id="counter">${rect(-164,-55,328,110,52,'#fffdf2')}${text(-112,28,83,spokenCount||n,blue)}
     ${many(max,i=>dot(37+(i-(max-1)/2)*43,0,19,blue)+dot(37+(i-(max-1)/2)*43,0,14,i<count?'#ffbf00':'white'))}</g>`);
   }
@@ -370,9 +374,9 @@
     ${stage==='key'?button('key','Užvesti',680,470,dot(0,0,109,'white')+dot(0,0,98,'url(#gold)')+dot(-31,-22,38,blue)+dot(-31,-22,19,'white')+line('M-10 3L52 58M36 42L53 24',19),'hint'):button('pedal','Važiuoti',1065,672,circle('pedal',94,'url(#play)'),'hint')}`;
   }
   function haySlots(){
-    const spacing=420/Math.max(3,target);
+    const columns=Math.min(5,target),spacing=420/Math.max(3,columns);
     return Array.from({length:target},(_,i)=>({
-      i,x:344+(i-(target-1)/2)*spacing,y:354-spacing*.32,scale:spacing/140
+      i,x:344+(i%5-(columns-1)/2)*spacing,y:354-spacing*.32-(i>=5?72:0),scale:spacing/140
     }));
   }
   function trailer(){
@@ -387,18 +391,23 @@
       </g>`)+at(598,228,.97,tractor());
   }
   function load(){
-    const total=Math.max(4,choices+1);
+    const total=choices>5?10:Math.max(4,choices+1);
     return trailer()+counter(count,target)+
       at(1040,427,.92,`<g id="loader">${bucket()}</g>`)+
-      many(total,i=>used.includes(i)?'':button('hay'+i,'Šieno rulonas',640+(i-(total-1)/2)*185,681,use('hay',0,0,1.24),'hint'));
+      many(total,i=>used.includes(i)?'':button('hay'+i,'Šieno rulonas',
+        total>6?640+(i%5-2)*213:640+(i-(total-1)/2)*185,
+        total>6?(i<5?613:737):681,use('hay',0,0,total>6?1:1.24),'hint'));
   }
   function quiz(){
-    return (stage==='quiz'?trailer():adventures.draw())+many(choices,i=>button('num'+(i+1),`Skaičius ${i+1}`,640+(i-(choices-1)/2)*216,673,
+    const art=stage==='quiz'?trailer():adventures.draw();
+    if(choices>5)return at(109,3,.83,art)+many(choices,i=>button('num'+(i+1),`Skaičius ${i+1}`,240+i%5*200,i<5?546:706,
+      dot(0,6,71,blue)+dot(0,0,71,'white')+dot(0,0,63,wrong===i+1?'#ffc691':'url(#gold)')+text(0,27,82,i+1,blue),wrong&&i+1===target?'hint':''));
+    return art+many(choices,i=>button('num'+(i+1),`Skaičius ${i+1}`,640+(i-(choices-1)/2)*216,673,
       dot(0,8,86,blue)+dot(0,0,86,'white')+dot(0,0,76,wrong===i+1?'#ffc691':'url(#gold)')+text(0,34,104,i+1,blue),wrong&&i+1===target?'hint':''));
   }
   function feed(){
     return at(258,102,.83,trailer())+`<g class="${count?'eating':''}">${cow(147,334,1.01)+cow(310,429,.65)}</g>`+
-    (count?many(target,i=>at(177+i*126,634,.93,`<g class="fall">${use('hay')}</g>`)):
+    (count?many(target,i=>at(177+i%5*126,634+(i>=5?100:0),.93,`<g class="fall">${use('hay')}</g>`)):
       button('lever','Išversti šieną',1079,646,`${rect(-87,45,174,40,16,blue)}${line('M0 60V-49',24)}<g class="hint">${dot(0,-51,53,'white')}${dot(0,-51,46,'url(#red)')}</g>${line('M-62-32L-62 19M-80 3L-62 21L-44 3',10,'white')}`));
   }
   const stains=[[446,422],[660,310],[877,469]];
@@ -477,7 +486,7 @@
     $('#guide').innerHTML='';
     helper=setTimeout(()=>{
       if(dialog.open||document.hidden||locked||driving||pointers.size||stage==='start')return;
-      const action=isQuiz()?'num'+target:adventures.hint()||{drive:'pedal',ride:'pedal',truck:'pedal',key:'key',feed:'lever',win:'play',load:'hay'+[0,1,2,3,4,5].find(i=>!used.includes(i))}[stage];
+      const action=isQuiz()?'num'+target:adventures.hint()||{drive:'pedal',ride:'pedal',truck:'pedal',key:'key',feed:'lever',win:'play',load:$('#scene [data-do^=hay]')?.dataset.do}[stage];
       const el=action?$(`[data-do="${action}"]`):$('#scene [data-do]');
       if(!el)return;
       const b=el.getBoundingClientRect();
@@ -503,7 +512,7 @@
         }
       }
       if(isQuiz())recordAnswer(false);
-    },delay);
+    },isQuiz()&&choices>5&&delay===6500?10000:delay);
   }
   function stop(){
     effects.engine.pause();
@@ -530,7 +539,7 @@
   }
   let recorded=false;
   function startTrip(){
-    choices=Math.min(config.limit,config.auto?config.level:5);
+    choices=Math.min(config.limit,config.auto?config.level:maximum);
     target=1+Math.floor(Math.random()*choices);
     recorded=false;
   }
@@ -544,7 +553,7 @@
       digit.correct++;
       config.correct++;
       if(config.auto&&++config.streak>=2){
-        config.level=Math.min(5,config.level+1);
+        config.level=Math.min(maximum,config.level+1);
         config.streak=0;
       }
     }else if(config.auto){
@@ -598,7 +607,7 @@
     if(a==='lever'){
       $('#bed').classList.add('tip');tone(160,600,1,'triangle');
       locked=true;
-      schedule(()=>{count=1;render();say(deliveryClips[target]);later('wash',2450)},750);return;
+      schedule(()=>{count=1;render();say(deliveryClips[target]||`feed${target}`);later('wash',2450)},750);return;
     }
     if(a.startsWith('num')){
       const correct=+a.slice(3)===target;
