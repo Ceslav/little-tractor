@@ -1,4 +1,6 @@
-# Traktoriuko pasaulis 1.3.1
+# Traktoriuko pasaulis 1.3.2
+
+Atidarant žaidimą internetu pirmiausia prašoma naujo pradinio puslapio. Jei ryšio nėra arba atsakymas užtrunka ilgiau nei 3 sekundes, naudojama išsaugota kopija. Naujinant pakartotinai naudojami nepasikeitę failai. Tėvų lange „Tikrinti naujinimus“ patikrina `release.json` ir parodo būseną. Įdiegtas naujinimas pritaikomas uždarius nustatymus meniu arba žemėlapyje.
 
 Grįžus į meniu arba žemėlapį žaidimas patikrina, ar yra naujinimų. Įprastu atkūrimo režimu ankstesnė melodija groja, kol pradeda groti kita. Klaidingas atsakymas pažymimas kryželiu ir įvardijamas ekrano skaitytuvui.
 

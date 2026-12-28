@@ -1,7 +1,7 @@
 self.bundle={
-  "version": "9f09578a285905b7",
+  "version": "42b1f28c9e756b71",
   "files": {
-    "index.html": "6ba63305b3bfb6d8",
+    "index.html": "10b6c3eae28fde6c",
     "balsai.html": "85de63befa1468ad",
     "style.css": "5db5d3ec9f33dff7",
     "manifest.webmanifest": "36b3d152139c7ec0",
@@ -162,7 +162,7 @@ self.bundle={
     "assets/voices/ona.mp3": "cb9484842be05efd",
     "assets/voices/reginute.mp3": "b3bc3df469714135",
     "js/adventures.js": "0f66afa27212afe3",
-    "js/app.js": "d450d84da0a1623d",
+    "js/app.js": "0ffbe8ec806d6477",
     "js/art.js": "b6fcf8409190bf91",
     "js/game.js": "b63672749c7ee0a5",
     "js/machines.js": "fed8c4ed6ccf759a",

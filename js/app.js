@@ -35,8 +35,13 @@
   status.textContent='Ruošiama žaisti be interneto…';
   const failed=()=>{status.textContent='Nepavyko paruošti žaidimo be interneto. Atnaujinkite puslapį.'};
   const service=navigator.serviceWorker;
+  const checkButton=document.querySelector('#checkUpdate');
+  const updateStatus=document.querySelector('#updateStatus');
+  checkButton.hidden=false;
   let controller=service.controller;
-  let registration,changed=false,reloading=false;
+  let registration,changed=false,reloading=false,checking=false;
+  const pending=()=>{updateStatus.textContent='Naujinimas paruoštas. Jis įsijungs uždarius nustatymus meniu arba žemėlapyje.'};
+  const unavailable=()=>{updateStatus.textContent='Nepavyko patikrinti naujinimų. Patikrinkite interneto ryšį ir bandykite dar kartą.'};
   function applyUpdate(){
     if(reloading||document.hidden||document.querySelector('dialog').open)return;
     if(!document.body.hasAttribute('data-menu'))return;
@@ -52,31 +57,85 @@
     controller=service.controller;
     if(!previous||!controller||controller===previous)return;
     changed=true;
+    pending();
     applyUpdate();
   });
   document.addEventListener('farm-menu',checkUpdate);
   document.querySelector('dialog').addEventListener('close',applyUpdate);
-  function checkUpdate(){
-    if(document.hidden)return;
-    applyUpdate();
-    if(!reloading&&!changed&&navigator.onLine&&registration&&!registration.installing&&!registration.waiting){
-      registration.update().catch(()=>{}); // Keep the installed version when offline.
-    }
-  }
-  document.addEventListener('visibilitychange',checkUpdate);
-  window.addEventListener('online',checkUpdate);
-  function watch(worker){
-    if(!worker)return;
-    worker.addEventListener('statechange',()=>{
-      if(worker.state==='installed')applyUpdate();
-      if(worker.state==='redundant'&&!registration.active)failed();
+  // The browser can update an existing worker without changing its script URL.
+  function installedVersion(worker){
+    if(!worker)return null;
+    return new Promise(resolve=>{
+      const {port1,port2}=new MessageChannel();
+      const finish=value=>{clearTimeout(timer);port1.close();resolve(value)};
+      const timer=setTimeout(()=>finish(null),1500);
+      port1.onmessage=event=>finish(event.data);
+      worker.postMessage('bundle-version',[port2]);
     });
   }
-  service.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  async function checkUpdate(){
+    if(document.hidden||checking||reloading)return;
+    applyUpdate();
+    if(changed||registration?.waiting)return pending();
+    if(registration?.installing)return;
+    if(!navigator.onLine)return unavailable();
+    checking=true;
+    checkButton.disabled=true;
+    updateStatus.textContent='Tikrinami naujinimai…';
+    const abort=new AbortController();
+    const timeout=setTimeout(()=>abort.abort(),8000);
+    try{
+      const response=await fetch(`./release.json?t=${Date.now()}`,{cache:'no-store',signal:abort.signal});
+      if(!response.ok)throw Error();
+      const {version}=await response.json();
+      if(!/^[a-f0-9]{16}$/.test(version))throw Error();
+      const script=new URL(`./sw.js?v=${version}`,location.href);
+      const latest=await installedVersion(registration?.active)===version;
+      if(!latest&&!registration?.waiting&&!registration?.installing){
+        if(registration?.active?.scriptURL===script.href)await registration.update();
+        else bind(await service.register(script.href,{updateViaCache:'none'}));
+      }
+      if(changed||registration.waiting)pending();
+      else if(registration.installing)updateStatus.textContent='Siunčiami žaidimo failai…';
+      else if(latest||await installedVersion(registration.active)===version)updateStatus.textContent='Įdiegta naujausia versija.';
+      else unavailable();
+      applyUpdate();
+    }catch{
+      unavailable();
+      if(!registration)failed();
+    }finally{
+      clearTimeout(timeout);
+      checking=false;
+      checkButton.disabled=false;
+    }
+  }
+  checkButton.onclick=checkUpdate;
+  document.addEventListener('visibilitychange',checkUpdate);
+  window.addEventListener('online',checkUpdate);
+  const watched=new WeakSet();
+  function watch(worker){
+    if(!worker||watched.has(worker))return;
+    watched.add(worker);
+    updateStatus.textContent='Siunčiami žaidimo failai…';
+    worker.addEventListener('statechange',()=>{
+      if(worker.state==='installed'&&registration.active){pending();applyUpdate()}
+      if(worker.state==='activated'&&!changed)updateStatus.textContent='Žaidimo failai paruošti.';
+      if(worker.state==='redundant'){
+        unavailable();
+        if(!registration.active)failed();
+      }
+    });
+  }
+  function bind(reg){
+    if(!reg)return;
+    if(reg!==registration)reg.addEventListener('updatefound',()=>watch(reg.installing));
     registration=reg;
-    reg.addEventListener('updatefound',()=>watch(reg.installing));
     watch(reg.installing);
     applyUpdate();
-    return service.ready;
-  }).then(()=>{status.textContent='Galima žaisti be interneto.'}).catch(failed);
+  }
+  service.ready.then(()=>{status.textContent='Galima žaisti be interneto.'}).catch(failed);
+  service.getRegistration('./').then(reg=>{
+    if(reg?.scope===new URL('./',location.href).href)bind(reg);
+    checkUpdate();
+  }).catch(failed);
 })();
