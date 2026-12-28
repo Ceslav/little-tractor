@@ -1,10 +1,13 @@
 // The release script fingerprints the complete offline bundle.
-importScripts('./offline-files.js');
+importScripts('./offline-files.js?v=aae5ae9600553629');
 const prefix=`little-tractor:${self.registration.scope}:`;
 const current=prefix+self.bundle.version;
+self.addEventListener('message',event=>{
+  if(event.data==='activate-update')event.waitUntil(self.skipWaiting());
+});
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(current).then(cache=>cache.addAll(
-    self.bundle.files.map(path=>new Request(path,{cache:'reload'}))
+    Object.entries(self.bundle.files).map(([path,hash])=>new Request(`${path}?v=${hash}`,{cache:'reload'}))
   )));
 });
 self.addEventListener('activate',event=>{
@@ -17,6 +20,9 @@ self.addEventListener('activate',event=>{
 });
 async function serve(request,url){
   if(url.href===self.registration.scope)url=new URL('index.html',url);
+  const hash=self.bundle.files[url.href.slice(self.registration.scope.length)];
+  if(!hash)return fetch(request);
+  url.search=`?v=${hash}`;
   const cached=await (await caches.open(current)).match(url.href);
   if(!cached)return fetch(request);
   const range=request.headers.get('range');

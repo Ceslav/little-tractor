@@ -1,4 +1,6 @@
-# Traktoriuko pasaulis 1.2
+# Traktoriuko pasaulis 1.2.2
+
+`python3 tools/release.py` pagal failų turinį atnaujina HTML nuorodas, PWA failų sąrašą ir jo versiją `sw.js`. PWA kiekvieną failą parsisiunčia su atskira `?v=` žyma.
 
 Pradinio ekrano melodija (`assets/menu.mp3`) paleidžiama vos atvėrus puslapį, jei naršyklė leidžia. Jei naršyklė blokuoja automatinį atkūrimą, palieskite traktoriuką arba užrašą „Paliesk traktoriuką“. Nata įjungia ir išjungia viso žaidimo muziką, garsiakalbis valdo visus garsus.
 
@@ -28,4 +30,4 @@ Išskleiskite visą aplanką ir naršyklėje atidarykite `index.html`. Žaiskite
 
 Žaidime kalba sintetinis „Microsoft“ balsas Ona (`lt-LT-OnaNeural`). Ratams, dėmėms ir šienui naudojami atskiri skaičiavimo įrašai su daiktavardžiais. Greitai spaudžiant skaičiai tariami iš eilės. Ankstesnis „Google Translate“ balsas liko tik palyginimui.
 
-`js/art.js`, `js/scenes.js` ir `js/machines.js` piešia SVG, `js/adventures.js` aprašo žemėlapį ir naujas veiklas, `js/game.js` valdo scenas, veiksmus ir garsą. Technikos garsai sintetiniai. „Fredoka“ ir „Nunito“ licencijos yra `assets/` aplanke. Prieš leidžiant pakeistą versiją `python3 tools/release.py` atnaujina `offline-files.js` ir ZIP. Atnaujinimas įsigalioja užvėrus senus žaidimo langus ir vėl atidarius žaidimą.
+`js/art.js`, `js/scenes.js` ir `js/machines.js` piešia SVG, `js/adventures.js` aprašo žemėlapį ir naujas veiklas, `js/game.js` valdo scenas, veiksmus ir garsą. Technikos garsai sintetiniai. „Fredoka“ ir „Nunito“ licencijos yra `assets/` aplanke. Prieš leidžiant pakeistą versiją `python3 tools/release.py` atnaujina `offline-files.js` ir ZIP. Nuo 1.2.2 naujinimai pritaikomi automatiškai meniu arba žemėlapyje, kai uždaryti nustatymai. Misijos metu puslapis neperkraunamas.

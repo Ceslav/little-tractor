@@ -34,11 +34,49 @@
   }
   status.textContent='Ruošiama žaisti be interneto…';
   const failed=()=>{status.textContent='Nepavyko paruošti žaidimo be interneto. Atnaujinkite puslapį.'};
-  navigator.serviceWorker.register('./sw.js').then(registration=>{
-    const worker=registration.installing;
-    worker?.addEventListener('statechange',()=>{
+  const service=navigator.serviceWorker;
+  let controller=service.controller;
+  let registration,changed=false,reloading=false;
+  function applyUpdate(){
+    if(reloading||document.hidden||document.querySelector('dialog').open)return;
+    if(!['start','map','more'].includes(document.body.dataset.scene))return;
+    if(changed){
+      reloading=true;
+      location.reload();
+    }else if(registration?.waiting){
+      registration.waiting.postMessage('activate-update');
+    }
+  }
+  service.addEventListener('controllerchange',()=>{
+    const previous=controller;
+    controller=service.controller;
+    if(!previous||!controller||controller===previous)return;
+    changed=true;
+    applyUpdate();
+  });
+  document.addEventListener('farm-menu',applyUpdate);
+  document.querySelector('dialog').addEventListener('close',applyUpdate);
+  function checkUpdate(){
+    if(document.hidden)return;
+    applyUpdate();
+    if(navigator.onLine&&registration&&!registration.installing&&!registration.waiting){
+      registration.update().catch(()=>{}); // Keep the installed version when offline.
+    }
+  }
+  document.addEventListener('visibilitychange',checkUpdate);
+  window.addEventListener('online',checkUpdate);
+  function watch(worker){
+    if(!worker)return;
+    worker.addEventListener('statechange',()=>{
+      if(worker.state==='installed')applyUpdate();
       if(worker.state==='redundant'&&!registration.active)failed();
     });
-    return navigator.serviceWorker.ready;
+  }
+  service.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    registration=reg;
+    reg.addEventListener('updatefound',()=>watch(reg.installing));
+    watch(reg.installing);
+    applyUpdate();
+    return service.ready;
   }).then(()=>{status.textContent='Galima žaisti be interneto.'}).catch(failed);
 })();

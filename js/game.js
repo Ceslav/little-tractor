@@ -28,6 +28,8 @@
   function save(){try {localStorage.tractorFarm=JSON.stringify(config)} catch {}}
   const voice=new Audio();
   const music=$('#menuMusic');
+  const menuSource=music.src;
+  let reuseMenuPlayer=false;
   const loops={menu:music};
   for(const name of ['meadow','tractor','build','garden','garage','winter','birds','cows','hens','wind']){
     const player=new Audio();
@@ -64,17 +66,31 @@
     cancelAnimationFrame(fadeFrame);
     const [theme,nature]=soundtrack();
     const muted=document.hidden||!config.sound||welcome;
-    const quiet=ducked?.23:1;
+    const quiet=ducked?.4:1;
     const targets=new Map();
+    const melody=reuseMenuPlayer?music:loops[theme];
     if(!muted&&config.music&&config.musicVolume){
-      targets.set(loops[theme],quiet*config.musicVolume/100*(theme==='menu'?1:.58));
+      // Reuse the already activated element on browsers that reject a second player.
+      const source=theme==='menu'?menuSource:loops[theme].src;
+      if(melody.src!==source){
+        melody.pause();
+        melody.src=source;
+        mix.set(melody,0);
+      }
+      targets.set(melody,quiet*config.musicVolume/100);
     }
     if(!muted&&nature&&config.natureVolume)targets.set(loops[nature],quiet*config.natureVolume/100);
     for(const player of targets.keys()){
       if(!mix.has(player))mix.set(player,0);
       setVolume(player,mix.get(player));
       if(player.paused)player.play().catch(error=>{
-        if(player===music)musicFailed(error);
+        if(error.name==='AbortError'||document.hidden||soundtrack()[0]!==theme)return;
+        if(player===music){
+          if(theme==='menu')musicFailed(error);
+        }else if(player===melody&&!reuseMenuPlayer&&config.sound&&config.music){
+          reuseMenuPlayer=true;
+          syncMusic(200);
+        }
       });
     }
     const initial=new Map(mix),start=performance.now();
@@ -416,6 +432,8 @@
   }
   function render(){
     const start=stage==='start';
+    document.body.dataset.scene=stage;
+    if(start||stage==='map'||stage==='more')document.dispatchEvent(new Event('farm-menu'));
     const views={start:menu,fleet,wheels,hose:fuel,fuel,key:drive,drive,load,quiz,feed,wash,brush:wash,rinse:wash,win};
     $('#scene').innerHTML=(views[stage]||(isQuiz()?quiz:adventures.drives.includes(stage)?drive:adventures.draw))();
     const singular={wheels:'Uždėk ratą',wash:'Uždenk dėmę putomis',brush:'Nušveisk dėmę'};
@@ -714,6 +732,7 @@
     if(!['music','sound','play'].includes(action))syncMusic();
   }
   document.addEventListener('keydown',unlockMusic);
+  document.addEventListener('pointerup',unlockMusic);
   document.addEventListener('pointerdown',unlockMusic);
   world.addEventListener('pointerdown',e=>{
     keyboard=false;
