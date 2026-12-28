@@ -39,7 +39,7 @@
   let registration,changed=false,reloading=false;
   function applyUpdate(){
     if(reloading||document.hidden||document.querySelector('dialog').open)return;
-    if(!['start','map','more'].includes(document.body.dataset.scene))return;
+    if(!document.body.hasAttribute('data-menu'))return;
     if(changed){
       reloading=true;
       location.reload();
@@ -54,12 +54,12 @@
     changed=true;
     applyUpdate();
   });
-  document.addEventListener('farm-menu',applyUpdate);
+  document.addEventListener('farm-menu',checkUpdate);
   document.querySelector('dialog').addEventListener('close',applyUpdate);
   function checkUpdate(){
     if(document.hidden)return;
     applyUpdate();
-    if(navigator.onLine&&registration&&!registration.installing&&!registration.waiting){
+    if(!reloading&&!changed&&navigator.onLine&&registration&&!registration.installing&&!registration.waiting){
       registration.update().catch(()=>{}); // Keep the installed version when offline.
     }
   }

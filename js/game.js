@@ -12,7 +12,8 @@
   try { saved=JSON.parse(localStorage.tractorFarm)||{}; } catch {}
   for(const key of ['sound','quiz','auto','music'])config[key]=saved[key]!==false;
   for(const key of ['limit','level'])config[key]=integer(saved[key],1,maximum,config[key]);
-  if(saved.limit===5&&saved.digits?.length===5&&config.auto)config.limit=maximum;
+  // Before 1.1 there were no per-number statistics.
+  if(saved.limit===5&&config.auto&&(!saved.digits||saved.digits.length===5))config.limit=maximum;
   for(const key of ['attempts','wins'])config[key]=integer(saved[key]);
   config.correct=integer(saved.correct,0,config.attempts);
   config.streak=integer(saved.streak,0,1);
@@ -33,7 +34,8 @@
   const menuSource=music.src;
   let reuseMenuPlayer=false;
   const loops={menu:music};
-  for(const name of ['meadow','tractor','build','garden','garage','winter','birds','cows','hens','wind']){
+  const themes=['meadow','tractor','build','garden','garage','winter'];
+  for(const name of [...themes,'birds','cows','hens','wind']){
     const player=new Audio();
     player.preload='none';
     player.loop=true;
@@ -41,6 +43,15 @@
     loops[name]=player;
   }
   const mix=new Map([[music,music.volume]]);
+  let activeMelody=music,waitingMelody=null;
+  for(const name of ['menu',...themes]){
+    const player=loops[name];
+    player.addEventListener('playing',()=>{
+      if(player!==waitingMelody||player.paused)return;
+      activeMelody=player;
+      syncMusic();
+    });
+  }
   let fadeFrame,ducked=false;
   function soundtrack(){
     if(stage==='start')return ['menu'];
@@ -68,9 +79,11 @@
     cancelAnimationFrame(fadeFrame);
     const [theme,nature]=soundtrack();
     const muted=document.hidden||!config.sound||welcome;
-    const quiet=ducked?.4:1;
+    const duckingFactor=ducked?.4:1;
     const targets=new Map();
     const melody=reuseMenuPlayer?music:loops[theme];
+    const pending=waitingMelody;
+    waitingMelody=null;
     if(!muted&&config.music&&config.musicVolume){
       // Reuse the already activated element on browsers that reject a second player.
       const source=theme==='menu'?menuSource:loops[theme].src;
@@ -79,9 +92,18 @@
         melody.src=source;
         mix.set(melody,0);
       }
-      targets.set(melody,quiet*config.musicVolume/100);
+      const volume=duckingFactor*config.musicVolume/100;
+      // Keep the previous loop audible until the requested track actually plays.
+      if(melody!==activeMelody&&(melody===pending||melody.paused||melody.readyState<3)){
+        waitingMelody=melody;
+        if(!activeMelody.paused)targets.set(activeMelody,volume);
+        targets.set(melody,0);
+      }else{
+        activeMelody=melody;
+        targets.set(melody,volume);
+      }
     }
-    if(!muted&&nature&&config.natureVolume)targets.set(loops[nature],quiet*config.natureVolume/100);
+    if(!muted&&nature&&config.natureVolume)targets.set(loops[nature],duckingFactor*config.natureVolume/100);
     for(const player of targets.keys()){
       if(!mix.has(player))mix.set(player,0);
       setVolume(player,mix.get(player));
@@ -89,7 +111,7 @@
         if(error.name==='AbortError'||document.hidden||soundtrack()[0]!==theme)return;
         if(player===music){
           if(theme==='menu')musicFailed(error);
-        }else if(player===melody&&!reuseMenuPlayer&&config.sound&&config.music){
+        }else if(error.name==='NotAllowedError'&&player===melody&&!reuseMenuPlayer&&config.sound&&config.music){
           reuseMenuPlayer=true;
           syncMusic(200);
         }
@@ -102,7 +124,7 @@
         const to=targets.get(player)||0;
         const value=progress===1?to:from+(to-from)*progress;
         setVolume(player,value);
-        if(!to&&progress===1){player.pause();mix.delete(player)}
+        if(!targets.has(player)&&progress===1){player.pause();mix.delete(player)}
         else mix.set(player,value);
       }
       if(progress<1)fadeFrame=requestAnimationFrame(fade);
@@ -400,10 +422,16 @@
   }
   function quiz(){
     const art=stage==='quiz'?trailer():adventures.draw();
-    if(choices>5)return at(109,3,.83,art)+many(choices,i=>button('num'+(i+1),`Skaičius ${i+1}`,240+i%5*200,i<5?546:706,
-      dot(0,6,71,blue)+dot(0,0,71,'white')+dot(0,0,63,wrong===i+1?'#ffc691':'url(#gold)')+text(0,27,82,i+1,blue),wrong&&i+1===target?'hint':''));
-    return art+many(choices,i=>button('num'+(i+1),`Skaičius ${i+1}`,640+(i-(choices-1)/2)*216,673,
-      dot(0,8,86,blue)+dot(0,0,86,'white')+dot(0,0,76,wrong===i+1?'#ffc691':'url(#gold)')+text(0,34,104,i+1,blue),wrong&&i+1===target?'hint':''));
+    const compact=choices>5;
+    return (compact?at(109,3,.83,art):art)+many(choices,i=>{
+      const n=i+1,incorrect=wrong===n;
+      const x=compact?240+i%5*200:640+(i-(choices-1)/2)*216;
+      const y=compact?(i<5?546:706):673;
+      const mark=incorrect?at(58,-50,1,dot(0,0,25,blue)+line('M-10-10L10 10M-10 10L10-10',7,'white')):'';
+      const face=dot(0,8,86,blue)+dot(0,0,86,'white')+dot(0,0,76,incorrect?'#ffc691':'url(#gold)')+text(0,34,104,n,blue)+mark;
+      return button('num'+n,`Skaičius ${n}${incorrect?', klaidingas atsakymas':''}`,x,y,
+        at(0,0,compact?.82:1,face),wrong&&n===target?'hint':'');
+    });
   }
   function feed(){
     return at(258,102,.83,trailer())+`<g class="${count?'eating':''}">${cow(147,334,1.01)+cow(310,429,.65)}</g>`+
@@ -441,8 +469,11 @@
   }
   function render(){
     const start=stage==='start';
+    const inMenu=start||stage==='map'||stage==='more';
+    const enteredMenu=inMenu&&document.body.dataset.scene!==stage;
     document.body.dataset.scene=stage;
-    if(start||stage==='map'||stage==='more')document.dispatchEvent(new Event('farm-menu'));
+    document.body.toggleAttribute('data-menu',inMenu);
+    if(enteredMenu)document.dispatchEvent(new Event('farm-menu'));
     const views={start:menu,fleet,wheels,hose:fuel,fuel,key:drive,drive,load,quiz,feed,wash,brush:wash,rinse:wash,win};
     $('#scene').innerHTML=(views[stage]||(isQuiz()?quiz:adventures.drives.includes(stage)?drive:adventures.draw))();
     const singular={wheels:'Uždėk ratą',wash:'Uždenk dėmę putomis',brush:'Nušveisk dėmę'};

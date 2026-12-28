@@ -270,13 +270,17 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
   const tile=n=>box(-89,-72,178,144,13,'#657889')+text(0,29,79,n);
   function road(){
     const n=bag.length,{count}=state();
-    if(n>5){
-      const spacing=1190/n,scale=spacing/185;
-      return rect(-800,237,3000,216,0,'#414d59')+many(n,i=>at(row(n,i,spacing),345,scale,i<count?tile(i+1):hintRing(0,0,66)+text(0,24,70,i+1)))+
-        many(n,i=>bag[i]<=count?'':part(row(5,i%5,222),i<5?542:704,tile(bag[i]),{x:row(n,count,spacing),y:345},`${bag[i]}`,bag[i]===count+1,spacing*.52));
-    }
-    return rect(-800,237,3000,216,0,'#414d59')+many(n,i=>at(row(n,i,183),345,1,i<count?tile(i+1):hintRing(0,0,66)+text(0,24,70,i+1)))+
-      many(n,i=>bag[i]<=count?'':part(row(n,i,219),650,tile(bag[i]),{x:row(n,count,183),y:345},`${bag[i]}`,bag[i]===count+1,88));
+    const compact=n>5,spacing=compact?1190/n:183,scale=compact?spacing/185:1;
+    const slotX=i=>row(n,i,spacing);
+    return rect(-800,237,3000,216,0,'#414d59')+
+      many(n,i=>at(slotX(i),345,scale,i<count?tile(i+1):hintRing(0,0,66)+text(0,24,70,i+1)))+
+      many(n,i=>{
+        const number=bag[i];
+        if(number<=count)return '';
+        const x=compact?row(5,i%5,222):row(n,i,219);
+        const y=compact?(i<5?542:704):650;
+        return part(x,y,tile(number),{x:slotX(count),y:345},`${number}`,number===count+1,compact?spacing*.52:88);
+      });
   }
   const roadY=x=>431+110*Math.sin((x-149)/982*Math.PI*2);
   function finishRoad(){

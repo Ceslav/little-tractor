@@ -1,5 +1,5 @@
 // The release script fingerprints the complete offline bundle.
-importScripts('./offline-files.js?v=282b31f39f358d46');
+importScripts('./offline-files.js?v=9f09578a285905b7');
 const prefix=`little-tractor:${self.registration.scope}:`;
 const current=prefix+self.bundle.version;
 self.addEventListener('message',event=>{

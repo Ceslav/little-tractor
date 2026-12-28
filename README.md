@@ -1,4 +1,6 @@
-# Traktoriuko pasaulis 1.3
+# Traktoriuko pasaulis 1.3.1
+
+Grįžus į meniu arba žemėlapį žaidimas patikrina, ar yra naujinimų. Įprastu atkūrimo režimu ankstesnė melodija groja, kol pradeda groti kita. Klaidingas atsakymas pažymimas kryželiu ir įvardijamas ekrano skaitytuvui.
 
 `python3 tools/release.py` pagal failų turinį atnaujina HTML nuorodas, PWA failų sąrašą ir jo versiją `sw.js`. PWA kiekvieną failą parsisiunčia su atskira `?v=` žyma.
 
