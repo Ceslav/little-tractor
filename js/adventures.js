@@ -1,0 +1,402 @@
+window.Farm.createAdventures = function({config,button,text,line,circle,save,enter,render,later,say,tone,effect,state,advance,wrongMove,delay,recordAnswer}) {
+  const {many,at,use,dot,rect,box,path,bucket,tractor,customTractor,excavator,parts,chassis,truck,combine,roller,apple,wheat,house,houseParts,smoke}=window.Farm;
+  const ink='#163e61',gold='url(#gold)',red='url(#red)',blue='url(#glass)',green='url(#green)';
+  const phases=houseParts.map(p=>p.name);
+  const titles={
+    map:'Mano ūkis',more:'Už upelio',garage:'Mano garažas',assemble:'Surink ekskavatorių',
+    dig:'Prikask smėlio',dump:'Supilk smėlį',tip:'Išpilk smėlį',truck:'Į statybas!',base:'Pamatai',
+    wall:'Sudėk sienas',window:'Įstatyk langus',door:'Įstatyk duris',roof:'Uždėk stogą',
+    compare:'Kur daugiau?',big:'Didžiausias obuolys',red:'Raudoni obuoliai',yellow:'Geltoni obuoliai',apples:'Kiek obuolių?',
+    grain:'Nupjauk javus',sacks:'Kiek maišų?',garden:'Pasėk morkas',water:'Palaistyk',carrots:'Surink morkas',
+    wood:'Ilgiausias rąstas',road:'Sudėk iš eilės',roadline:'Išlygink kelią',fire:'Užgesink ugnį',
+    eggs:'Surink kiaušinius',snow:'Nustumk sniegą',memory:'Surask poras',ride:'Pasivažinėk',
+    howmany:'Kiek iš viso?',left:'Suk į kairę',right:'Suk į dešinę'
+  };
+  const unlock={excavator:3,truck:5,garage:7,combine:10,fire:15,pond:20};
+  const rewards={1:'Raudonas traktorius',2:'Mėlynas traktorius',[unlock.excavator]:'Ekskavatorius',[unlock.truck]:'Savivartis',[unlock.garage]:'Didysis garažas',[unlock.combine]:'Kombainas',[unlock.fire]:'Gaisrinė',[unlock.pond]:'Žuvyčių tvenkinys'};
+  const labels={farm:'Tvartas',build:'Statybos',garage:'Garažas',fruit:'Sodas',grain:'Javai',garden:'Daržas',wood:'Miškas',road:'Kelias',fire:'Gaisrinė',eggs:'Vištidė',snow:'Žiema',memory:'Tvenkinys'};
+  const quizzes=['apples','sacks','howmany'];
+  const drives=['ride','truck'];
+  const colors=['green','red','glass','gold','pink'];
+  const machines=[['Traktorius',0],['Ekskavatorius',unlock.excavator],['Savivartis',unlock.truck],['Kombainas',unlock.combine],['Gaisrinė',unlock.fire]];
+  const random=n=>Math.floor(Math.random()*n);
+  function shuffle(items){
+    for(let i=items.length-1;i>0;i--){
+      const j=random(i+1);
+      [items[i],items[j]]=[items[j],items[i]];
+    }
+    return items;
+  }
+  const buildShape=()=>house(new Date().getHours()>=18||new Date().getHours()<7);
+  const seed=path('M0-29Q49 22 0 32Q-50 24 0-29','#b76432');
+  const leaf=path('M0 0Q-63-8-44-57Q-5-53 0 0Q5-55 44-57Q60-10 0 0',green,4);
+  const carrot=path('M-34-22Q0-45 34-22L3 68Q0 73-3 68Z','#ff7928',5)+at(0,-29,.8,leaf)+line('M-24-5H-5M-14 17H2',5,'#ffb74c');
+  const egg=path('M0-51C37-51 63 48 0 48S-36-51 0-51','url(#milk)',5)+dot(-11,-17,9,'white');
+  const drop=path('M0-58Q-82 40 0 50Q82 40 0-58',blue,5)+dot(-12,10,9,'white');
+  const flame=path('M-40 31Q-63 2-36-50L-20-19L0-85Q12-59 31-31L40-47Q77 12 33 42Q-11 65-40 31',red,5)+path('M-23 27L3-21L22 24Q4 54-23 27',gold,2);
+  const sack=path('M-23-56H28L13-30Q74 55 15 56H-20Q-73 56-13-30Z','#fff1bb')+line('M-16-30H16',7,'#915739')+at(0,7,.32,wheat);
+  const fish=i=>path('M-36 0L-66-25V25Z',red)+`<ellipse rx="47" ry="33" fill="${[gold,red,green][i]}" stroke="${ink}" stroke-width="5"/>`+dot(20,-6,9,ink)+dot(21,-9,3,'white')+text(-7,12,30,['★','●','▲'][i],ink);
+  const log=w=>box(-w/2,-34,w,68,31,'#af5a2c')+line(`M${-w/2+24}-13h${w-76}`,7,'#e5a056')+dot(w/2-24,0,29,'#ffce87')+dot(w/2-24,0,16,'#bd7940')+dot(w/2-24,0,9,'#ffcb86');
+  const can=box(-53,-37,106,82,17,blue)+line('M-47-21L-92-54M28-28Q30-82-32-66L-32-32',14)+at(-90,-36,.34,drop);
+  const hen=dot(0,0,70,'url(#milk)')+dot(27,-77,23,red)+dot(8,-76,16,red)+dot(23,-42,45,'white')+dot(30,-44,8,ink)+path('M50-40L90-25L50-14Z',gold,4)+dot(-30,9,38,'#f1cb94');
+  const tree=rect(-20,-154,40,164,9,'#99532b')+dot(-47,-143,74,green)+dot(44,-139,79,green)+dot(0,-201,78,green)+at(-46,-167,.48,apple(false))+at(47,-135,.54,apple(true))+at(13,-223,.4,apple(false));
+  const row=(n,i,step=134,center=640)=>center+(i-(n-1)/2)*step;
+  const shadow=(x,y,r)=>`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r*.18}" fill="#28481944"/>`;
+  const pill=(name,w=222)=>box(-w/2,-31,w,70,30,'#fffbdd')+text(0,16,36,name,ink);
+  const hintRing=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff38" stroke="white" stroke-width="6" stroke-dasharray="11 10"/>`;
+  const progress=config.completed;
+  const movedSources=new Set();
+  let mission='farm',area='map',pieces=[],bag=[],up=false,opened=[],matched=[],light=false,running=false,mode=0;
+  const stage=()=>state().stage;
+  function map(){
+    const first=stage()==='map';
+    const roads='M-200 580Q140 735 226 341Q321 185 590 393Q662 454 973 288Q1232 163 1083 581Q1034 766 707 599Q552 510 242 622L-200 738';
+    let art=rect(-950,-1200,3200,3200,0,'url(#grass)')+
+      many(44,i=>use('tree',i*55-530,155+i%4*13,.72+i%3*.16))+
+      many(38,i=>`<g color="${i%2?'#fff':'#ffe80c'}">${use('flower',i*149%1310,190+i*37%580,.62)}</g>`)+
+      line('M-50 219Q364 522 659 406T1360 437',106,'#fff6b8')+line('M-50 219Q364 522 659 406T1360 437',85,'#42c6f4')+
+      line(roads,93,'#c28736')+line(roads,81,'#ffdc89')+
+      many(8,i=>at(538+i*23,419,1,box(-10,-49,24,112,4,'#b8763b')))+
+      many(12,i=>use('bush',i*180-435,844,.98));
+    const artByJob={
+      farm:use('barn',-123,-20,.91)+use('cow',45,-138,.67),
+      build:(progress.build?at(-38,-106,.53,buildShape()):rect(-128,-64,236,48,8,'#d99946'))+at(-54,-154,.43,excavator()),
+      fruit:at(-41,-6,.79,tree)+at(72,-43,.56,tree)+at(91,-34,.83,apple(false)),
+      garage:box(-126,-178,252,174,12,config.wins>=unlock.garage?'#ffc23b':'#7798ae')+box(-105,-155,210,147,8,ink)+at(-111,-134,.43,tractor()),
+      grain:many(4,i=>at(i*56-87,-110,.95,wheat))+at(-121,-132,.41,combine()),
+      garden:many(3,i=>at(i*75-75,-78,1.15,carrot)),
+      wood:use('tree',-83,-24,.9)+use('tree',23,-30,1.11)+use('tree',81,-40,.66)+at(0,-42,1,log(226)),
+      road:at(-115,-154,.45,roller),fire:at(-123,-151,.45,truck(0,false,true)),
+      eggs:at(-32,-100,1,hen)+at(63,-53,.86,egg),snow:dot(0,-72,69,'white')+dot(0,-162,54,'white')+dot(-15,-174,7,ink)+dot(15,-174,7,ink)+path('M0-163L39-147H0Z','#fa8424',3),
+      memory:at(0,-85,1.5,fish(0))
+    };
+    const locations=first?['farm','build','fruit','garage','grain']:['garden','wood','eggs','fire','road','snow'];
+    const coords=[[198,325],[638,333],[1050,319],[208,644],[636,635],[1038,620]];
+    locations.forEach((id,i)=>{
+      const [x,y]=coords[i];
+      art+=button('job-'+id,labels[id],x,y,rect(-156,-224,312,281,50,'transparent')+shadow(0,-10,150)+
+        `<g class="bob">${artByJob[id]}</g>`+pill(labels[id])+
+        (progress[id]?at(112,-25,1,dot(0,0,32,ink)+text(0,13,35,'★','#ffdb39')):''));
+    });
+    if(first){
+      art+=button('page-more','Dar daugiau',1037,602,dot(0,7,88,ink)+dot(0,0,87,'white')+dot(0,0,78,gold)+line('M-39 0H43M11-34L45 0L11 34',17)+at(0,106,1,pill('Dar daugiau',264)),'hint');
+    }else art+=button('page-map','Atgal į ūkį',637,746,pill('‹  Į ūkį'));
+    art+=at(202,67,1,box(-72,-36,144,72,35,'#fff7dd')+text(0,15,37,`★ ${config.wins}`,ink));
+    if(config.wins>=unlock.pond)art+=button('job-memory','Tvenkinys',1054,71,dot(0,0,58,blue)+at(0,0,.68,fish(0)));
+    return art;
+  }
+  const garage=config.garage;
+  function vehicle(){
+    if(stage()==='truck')return truck(1+Math.min(2,state().choices-1));
+    if(mode===1)return excavator();
+    if(mode===2||mode===4)return truck(0,false,mode===4);
+    if(mode===3)return combine();
+    return customTractor(colors[garage.color],garage.wheels,garage.tool,garage.trailer);
+  }
+  function garageView(){
+    const extras=garage.trailer&&!mode;
+    const controls=[
+      ...(config.wins>=unlock.excavator?[['machine',at(-48,-34,.18,mode?vehicle():tractor()),'Keisti techniką']]:[]),
+      ...mode?[]:[
+        ['color',many(3,i=>dot(i*25-25,0,21,`url(#${colors[i]})`)),'Spalva'],
+        ['wheels',use('wheel',0,0,.4),'Ratai'],
+        ['tool',at(-44,-19,.47,bucket()),'Kaušas, šakės ar plūgas'],
+        ['trailer',at(65,-34,.29,customTractor('green',0,0,true).split('<ellipse')[0]),'Priekaba']
+      ],
+      ['engine',text(0,14,39,'⏻',ink),'Variklis'],['light',circle('light',48),'Žibintai'],
+      ['horn',circle('horn',48),'Signalas'],...mode?[]:[['wash',at(0,0,.69,drop),'Plovykla']],
+      ['ride',circle('pedal',55,green),'Važiuoti']
+    ];
+    const showroom=config.wins>=unlock.garage?many(machines.length,i=>{
+      if(machines[i][1]>config.wins)return '';
+      const icon=[tractor(),excavator(),truck(),combine(),truck(0,false,true)][i];
+      return button('free-select'+i,machines[i][0],i<2?104+i*148:913+(i-2)*129,176,
+        box(-60,-46,120,92,22,mode===i?gold:'white')+at(-53,-32,.19,icon));
+    }):'';
+    return showroom+at(640,163,1,pill(machines[mode][0],353))+
+      at(extras?545:324,212,extras?.96:1.04,`<g class="${running?'moving':''}"><g class="motor">${vehicle()}${running?smoke:''}</g></g>`+
+      (light?path('M478 174L835 35V327L478 216Z','#fff78fa3',0)+at(300,12,1,`<g class="beacon">${dot(0,0,21,gold)}</g>`):''))+
+      many(controls.length,i=>{
+        const [id,icon,label]=controls[i];
+        return button('free-'+id,label,row(controls.length,i,123),681,dot(0,6,56,ink)+dot(0,0,56,'white')+icon);
+      });
+  }
+  function garageAction(key){
+    if(key.startsWith('select'))mode=+key.slice(6);
+    if(key==='machine')mode=(mode+1)%machines.filter(([,score])=>config.wins>=score).length;
+    if(key==='color')garage.color=(garage.color+1)%colors.length;
+    if(key==='wheels')garage.wheels=(garage.wheels+1)%4;
+    if(key==='tool')garage.tool=(garage.tool+1)%4;
+    if(key==='trailer')garage.trailer=!garage.trailer;
+    if(key==='light')light=!light;
+    if(key==='engine')running=!running;
+    if(key==='ride'||key==='wash'){running=false;enter(key);return}
+    if(key==='horn')tone(415,360,.6,'square',.06);
+    else if(key==='engine')effect(running?'engine':'stop');
+    else effect('bolt');
+    save();render();
+  }
+  function start(id){
+    mission=id;area=stage();mode=0;light=false;running=false;
+    state().prepare();
+    const first={farm:config.wins?'fleet':'wheels',build:'assemble',fruit:state().choices>1?'compare':'big',road:'road',snow:random(2)?'left':'right'};
+    enter(first[id]||id);
+  }
+  function prepare(s){
+    movedSources.clear();
+    pieces=[];
+    if(s==='map'||s==='more'){area=s;running=false}
+    if(s==='dig')up=false;
+    if(s==='memory'){opened=[];matched=[];bag=shuffle([0,0,1,1,2,2])}
+    if(s==='compare')bag=shuffle([1,2+random(state().choices-1)]);
+    if(s==='big'||s==='wood')bag=shuffle([.72,1.16,.93]);
+    if(s==='red'||s==='yellow')bag=shuffle(Array(state().target).fill(true).concat(false,false));
+    if(s==='road')bag=shuffle(Array.from({length:state().choices},(_,i)=>i+1));
+    if(s==='snow')bag=[random(2),random(2),random(2)];
+    if(s==='win'){progress[mission]=(progress[mission]||0)+1}
+  }
+  function instruction(){
+    if(stage()==='garage'&&mode)return 'shed';
+    if(stage()==='dig'&&up)return 'dump';
+    if(stage()==='win'&&mission!=='farm')return mission==='build'?'house':'done';
+    return titles[stage()]?stage():null;
+  }
+  const collectStage=()=>config.quiz?(stage()==='grain'?'sacks':['red','yellow'].includes(stage())?'apples':'howmany'):'win';
+  const countVoice=n=>(['carrots','fire','snow'].includes(stage())?'f':'m')+n;
+  const goal=()=>state().target;
+  function finishPart(next,clip){
+    advance(clip);
+    if(next)later(next,820);
+  }
+  function part(x,y,art,to,label,valid=true,r=88,source){
+    const i=pieces.length;
+    pieces.push({x,y,to:{...to,r},valid,source});
+    return button('piece'+i,label,x,y,dot(0,0,50,'transparent')+art,'hint');
+  }
+  function puzzle(){
+    const s=stage(),idx=phases.indexOf(s),{count}=state();
+    const assembly=s==='assemble';
+    let art=assembly?at(325,152,1.13,chassis):
+      line('M193 552V157H1074M275 157L193 244M954 157L193 110',18,'#df8a18')+
+      many(7,i=>line(`M${216+i*107} 154l47 -27 52 27`,7,'#f2af24'))+
+      line('M640 157v44',6)+dot(640,205,10,ink);
+    if(!assembly)for(const p of houseParts.slice(0,idx))art+=many(p.n,i=>at(row(p.n,i,p.space),374+p.y,1,p.art));
+    const p=houseParts[idx];
+    const items=assembly?parts.map(a=>({...a,x:325+a.x*1.13,y:152+a.y*1.13})):
+      Array.from({length:p.n},(_,i)=>({...p,x:row(p.n,i,p.space),y:374+p.y}));
+    for(const [i,item] of items.entries()){
+      const k=assembly?1.13:1;
+      art+=at(item.x,item.y,k,state().used.includes(i)?item.art:
+        `<g opacity=".47">${item.art}</g>`+hintRing(0,0,assembly?54:42));
+    }
+    const free=items.findIndex((_,i)=>!state().used.includes(i));
+    items.forEach((item,i)=>{
+      if(movedSources.has(i))return;
+      const k=assembly?[.7,.74,.72,1][i]:s==='wall'?.75:s==='roof'?.81:1;
+      const x=row(items.length,i,assembly?281:239);
+      art+=part(x,676,at(0,0,k,item.art),assembly?item:items[free],item.label,true,assembly?96:77,i);
+    });
+    return art+at(112,172,1,pill(`${count} / ${items.length}`,163));
+  }
+  function dig(){
+    const {count,choices}=state();
+    const tip=stage()==='tip';
+    const stick=active=>box(-66,22,132,34,10,ink)+line('M0 29V-57',19)+dot(0,-54,48,'white')+dot(0,-54,41,active?red:'#9fbdc4')+
+      (active?line('M74-67V12M53-10L74 13L96-10',10,'white'):'');
+    let art=tip?at(233,145,1.12,truck(Math.min(3,choices),count>0)):
+      at(77,186,1,excavator(up))+at(652,179,1,truck(count))+
+      path('M350 562Q551 398 758 562Z','#ffc248',4)+at(640,173,1,pill(`${count} / ${Math.min(3,choices)}`));
+    const x=tip?641:up?865:419;
+    if(!tip)art+=at(up?419:865,697,1,stick(false));
+    if(count&&tip)return art+path('M33 599Q148 284 349 599Z','#f0b431');
+    return art+part(x,686,stick(true),{x,y:758},'Trauk žemyn',true,68);
+  }
+  function tray(items,n,show=false){
+    return at(640,show?420:655,1,box(-378,-45,756,139,23,'#c17539')+
+      many(5,i=>rect(-346+144*i,-30,115,98,10,'#ad5623'))+
+      many(n,i=>at(row(n,i,132,0),-45,1,items))+
+      box(-389,-20,778,48,11,'#ffcc77'));
+  }
+  function compare(){
+    return many(2,i=>button('basket'+i,'Krepšys '+(i+1)+', obuolių kiekis: '+bag[i],325+i*630,438,
+      rect(-272,-205,544,362,59,'#fff8dd')+box(-250,3,500,130,22,'#cd7843')+
+      many(bag[i],j=>at(row(bag[i],j,94,0),-35,.86,apple(false)))+
+      box(-256,0,512,35,12,'#ffc45c')));
+  }
+  function fruit(){
+    const s=stage(),big=s==='big',yellow=s==='yellow';
+    const n=bag.length;
+    const art=rect(578,286,124,281,40,'#8e4727')+many(8,i=>dot(132+i*145,293+(i%2)*37,169,green))+
+      tray(apple(yellow),state().count)+at(640,185,.81,pill(big?'1':`${state().count} / ${goal()}`));
+    return art+many(n,i=>{
+      if(state().used.includes(i))return '';
+      const valid=big?bag[i]===1.16:bag[i];
+      return part(row(n,i,big?260:157),327+i%2*77,at(0,0,big?bag[i]*1.36:1.15,apple(big?false:valid?yellow:!yellow)),
+        {x:640,y:643},big?({.72:'Mažas',.93:'Vidutinis',1.16:'Didelis'})[bag[i]]+' obuolys':(valid?yellow:!yellow)?'Geltonas obuolys':'Raudonas obuolys',valid,135,i);
+    })+(!big?at(640,502,.66,apple(yellow)):'');
+  }
+  function crops(){
+    const s=stage(),n=goal(),{count,used}=state();
+    const harvesting=s==='carrots'||s==='eggs';
+    let art=harvesting?tray(s==='eggs'?egg:carrot,count):'';
+    if(s==='eggs')art+=at(640,225,.93,hen);
+    const x=i=>row(n,i,206);
+    art+=many(n,i=>{
+      const bed=shadow(x(i),406,86)+at(x(i),403,1,box(-89,-39,178,78,37,'#a55628'));
+      if(harvesting)return bed+(used.includes(i)?'':part(x(i),337,s==='eggs'?egg:carrot,{x:640,y:643},'Į krepšį',true,132,i));
+      const planted=used.includes(i);
+      return bed+at(x(i),387,1,planted?(s==='water'?carrot:leaf):s==='garden'?dot(0,0,30,ink):leaf)+
+        (!planted?hintRing(x(i),375,71):'');
+    });
+    if(s==='garden')art+=many(n,i=>movedSources.has(i)?'':part(x(i),675,at(0,0,1.46,seed),{x:x(i),y:375},'Sėkla',true,88,i));
+    if(s==='water'&&count<n)art+=part(640,665,can,{x:x(usedIndex(n)),y:375},'Laistytuvas');
+    return art;
+  }
+  function usedIndex(n){return Array.from({length:n},(_,i)=>i).find(i=>!state().used.includes(i))}
+  function harvest(){
+    const {count}=state();
+    const n=goal();
+    return many(n,i=>at(225+191*i,265,1,i<count?sack:at(0,0,1,wheat)))+
+      rect(0,417,1280,193,0,'#deb042')+many(9,i=>i<count*9/n?'':at(329+i*103,493,1.18,wheat))+
+      line('M277 678H1000M944 628L1000 678L944 728',23,'white')+
+      (count<n?part(174,464,at(-149,-117,.57,combine()),{x:1096,y:464},'Kombainas',true,157):at(941,353,.55,combine()));
+  }
+  function forestry(){
+    return many(10,i=>use('tree',i*145,444,1.5+i%2*.33))+
+      at(798,298,.73,customTractor('green',1,0,true))+hintRing(634,335,94)+
+      (state().count?at(634,335,.74,log(310)):many(3,i=>part(row(3,i,405),668,log(301*bag[i]),{x:634,y:335},({.72:'Trumpas',.93:'Vidutinis',1.16:'Ilgas'})[bag[i]]+' rąstas',bag[i]===1.16,117)));
+  }
+  const tile=n=>box(-89,-72,178,144,13,'#657889')+text(0,29,79,n);
+  function road(){
+    const n=bag.length,{count}=state();
+    return rect(-800,237,3000,216,0,'#414d59')+many(n,i=>at(row(n,i,183),345,1,i<count?tile(i+1):hintRing(0,0,66)+text(0,24,70,i+1)))+
+      many(n,i=>bag[i]<=count?'':part(row(n,i,219),650,tile(bag[i]),{x:row(n,count,183),y:345},`${bag[i]}`,bag[i]===count+1,88));
+  }
+  const roadY=x=>431+110*Math.sin((x-149)/982*Math.PI*2);
+  function finishRoad(){
+    const d='M149 431'+many(50,i=>`L${149+(i+1)*982/50} ${roadY(149+(i+1)*982/50)}`);
+    return line(d,164,ink)+line(d,143,'#748795')+`<g stroke-dasharray="29 31">${line(d,12,'white')}</g>`+
+      line('M1131 432V276',10)+path('M1131 276H1230L1204 311L1230 350H1131Z',red)+
+      part(149,431,at(-123,-101,.46,roller),{x:1131,y:431},'Volas',true,96);
+  }
+  function firefighting(){
+    const n=goal();
+    return at(63,355,.77,truck(0,false,true))+many(n,i=>at(631+(i%3)*223,298+Math.floor(i/3)*205,1.3,
+      state().used.includes(i)?dot(0,0,42,blue):flame))+
+      (state().count<n?part(466,660,at(0,0,1.36,drop),fireTarget(usedIndex(n)),'Vanduo',true,112):'');
+  }
+  const fireTarget=i=>({x:631+(i%3)*223,y:298+Math.floor(i/3)*205});
+  function snow(){
+    const {count,choices}=state(),right=bag[count],dir=right?1:-1;
+    const blade=customTractor('glass',0,3,false);
+    return rect(-900,439,3100,1200,0,'#e7faff')+many(52,i=>dot(i*89%1276,i*47%746,6,'white'))+
+      line(`M${640-dir*200} 246h${dir*400}l${-dir*65}-57M${640+dir*200} 246l${-dir*65} 57`,22,ink)+
+      (count<Math.min(choices,3)?part(640-dir*395,497,`<g transform="scale(${dir} 1)">${at(-178,-119,.65,blade)}${dot(240,55,66,'white')}</g>`,
+        {x:640+dir*395,y:497},'Sniego traktorius',true,165):text(640,530,88,'★',ink));
+  }
+  function turn(){
+    const dir=stage()==='left'?-1:1;
+    return at(640,462,1,dot(0,0,233,ink)+dot(0,0,185,blue)+line('M-211 0H211M0 0V205',49)+dot(0,0,72,ink)+dot(0,0,55,gold))+
+      line(`M640 252Q${640+208*dir} 252 ${640+208*dir} 461l${-dir*49}-59`,13,'white')+
+      part(640,252,dot(0,0,57,'white')+dot(0,0,48,red),{x:640+dir*208,y:461},'Vairo rankenėlė',true,80);
+  }
+  function memory(){
+    return rect(80,141,1120,620,215,blue)+many(6,i=>button('card'+i,'Kortelė '+(i+1)+(matched.includes(i)?', pora rasta':opened.includes(i)?', '+['žvaigždė','apskritimas','trikampis'][bag[i]]:', užversta'),317+i%3*323,292+Math.floor(i/3)*290,
+      box(-119,-112,238,224,43,matched.includes(i)?green:'url(#milk)')+
+      (matched.includes(i)||opened.includes(i)?at(0,0,1.47,fish(bag[i])):text(0,46,127,'?',ink))));
+  }
+  function flip(i){
+    if(matched.includes(i)||opened.includes(i))return;
+    opened.push(i);tone(393,700,.32);render();
+    if(opened.length===2){
+      if(bag[opened[0]]===bag[i]){
+        matched.push(...opened);opened=[];render();say('gota');
+        if(matched.length===6)later('win');
+      }else delay(()=>{opened=[];render()},1100);
+    }
+  }
+  function quizArt(){
+    const item={grain:sack,fruit:apple(bagColor),garden:carrot,eggs:egg,fire:drop}[mission];
+    return tray(item,goal(),true);
+  }
+  let bagColor=false;
+  function draw(){
+    pieces=[];
+    const s=stage();
+    if(quizzes.includes(s))return quizArt();
+    if(phases.includes(s))return puzzle();
+    const views={map,more:map,garage:garageView,assemble:puzzle,dig,tip:dig,compare,red:fruit,yellow:fruit,big:fruit,
+      grain:harvest,wood:forestry,road,roadline:finishRoad,garden:crops,water:crops,carrots:crops,eggs:crops,fire:firefighting,snow,memory,left:turn,right:turn};
+    return views[s]?.()||'';
+  }
+  function targets(action){
+    if(!action.startsWith('piece'))return [];
+    const piece=pieces[+action.slice(5)];
+    if(!piece||!piece.valid)return [];
+    const s=stage(),{used}=state();
+    if(['big','red','yellow','eggs','carrots'].includes(s))return [{...piece.to,rx:380,ry:125}];
+    if(phases.includes(s)){
+      const p=houseParts[phases.indexOf(s)];
+      return Array.from({length:p.n},(_,i)=>({x:row(p.n,i,p.space),y:374+p.y,r:63,i})).filter(t=>!used.includes(t.i));
+    }
+    if(['garden','water','fire'].includes(s))return Array.from({length:goal()},(_,i)=>({
+      ...(s==='fire'?fireTarget(i):{x:row(goal(),i,206),y:375}),i,r:101
+    })).filter(t=>!used.includes(t.i));
+    return [piece.to];
+  }
+  function hint(){
+    if(stage()==='compare')return 'basket'+bag.indexOf(Math.max(...bag));
+    if(stage()==='garage')return 'free-ride';
+    if(pieces.length)return 'piece'+pieces.findIndex(p=>p.valid);
+    if(stage()==='memory')return 'card'+bag.findIndex((v,i)=>!matched.includes(i)&&!opened.includes(i)&&(!opened.length||v===bag[opened[0]]));
+  }
+  function dropPiece(i,slot){
+    const s=stage(),{count,choices}=state(),n=count+1;
+    if(!pieces[i]?.valid){wrongMove();return}
+    if(s==='dig'){
+      up=!up;effect('bolt');
+      if(up){render();say('dump');return}
+      finishPart(n===Math.min(3,choices)?'truck':null,countVoice(n));return;
+    }
+    if(s==='tip'){finishPart('base',15);return}
+    if(s==='left'||s==='right'){finishPart('snow',15);return}
+    if(s==='big'){bagColor=!!random(2);finishPart(bagColor?'yellow':'red',15);return}
+    if(s==='wood'||s==='roadline'){finishPart('win',s==='wood'?'forest':15);return}
+    const idx=phases.indexOf(s);
+    const size={assemble:4,road:choices,snow:Math.min(3,choices)}[s]||houseParts[idx]?.n||goal();
+    const next={assemble:'dig',garden:'water',water:'carrots',road:'roadline',snow:'win'}[s]||
+      (idx>=0?(phases[idx+1]||'win'):collectStage());
+    const spoken=s==='assemble'||idx>=0?15:countVoice(n);
+    effect(s==='water'||s==='fire'?'spray':'bolt');
+    if(pieces[i].source!==undefined)movedSources.add(pieces[i].source);
+    advance(spoken,slot??targets('piece'+i)[0]?.i??pieces[i].source??i);
+    if(n===size)later(next,950);
+  }
+  function action(a,slot){
+    if(a.startsWith('page-'))enter(a.slice(5));
+    else if(a.startsWith('job-'))start(a.slice(4));
+    else if(a.startsWith('free-'))garageAction(a.slice(5));
+    else if(a.startsWith('piece'))dropPiece(+a.slice(5),slot);
+    else if(a.startsWith('basket')){
+      if(a===hint()){say(15);later('big')}
+      else wrongMove();
+    }
+    else if(a.startsWith('card'))flip(+a.slice(4));
+    else return false;
+    return true;
+  }
+  function stats(){
+    const jobs=Object.entries(labels).filter(([id])=>id!=='garage').map(([id,name])=>`${name}: ${progress[id]||0}`);
+    return jobs.join(' · ')+'<hr>'+Object.entries(rewards).map(([n,name])=>`${config.wins>=n?'✓':'☆'} ${n} – ${name}`).join('<br>');
+  }
+  function award(){
+    const art={build:at(640,410,1.02,buildShape()),fruit:at(640,584,1.25,tree),grain:at(348,228,1.06,combine()),
+      garden:many(3,i=>at(429+i*201,425,1.89,carrot)),eggs:at(630,439,1.8,hen),fire:at(343,231,1.07,truck(0,false,true)),
+      wood:at(645,402,1.55,log(370)),snow:at(317,232,1,customTractor('glass',0,3,false)),road:at(349,235,1.06,roller),memory:at(640,420,3,fish(1))};
+    return art[mission]||'';
+  }
+  return {draw,action,prepare,targets,hint,instruction,stats,award,vehicle,roadY,drives,quizzes,titles,labels,rewards,
+    get mission(){return mission},get area(){return area},get running(){return running},get mode(){return mode},
+    get name(){return stage()==='dig'&&up?titles.dump:titles[stage()]},
+    get garageArt(){return customTractor(colors[garage.color],garage.wheels,garage.tool,false)}};
+};

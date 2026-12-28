@@ -1,0 +1,29 @@
+# Traktoriuko pasaulis 1.1
+
+Pradinio ekrano melodija (`assets/menu.mp3`) paleidžiama vos atvėrus puslapį, jei naršyklė leidžia. Jei naršyklė blokuoja automatinį atkūrimą, palieskite traktoriuką arba užrašą „Paliesk traktoriuką“. Nata įjungia ir išjungia muziką, garsiakalbis valdo visus garsus. Pradėjus kelionę muzika nutyla. Išjungus muziką ar garsą, kitą kartą iškart rodomas meniu.
+
+**Balsų perklausa:** atidarykite [balsai.html](balsai.html). Galima palyginti penkis sintetinius balsus įprastu arba 15 % lėtesniu tempu. Tai atskiri bandymai, žaidimo įgarsinimas nepasikeis.
+
+Ona ir Leonas – „Microsoft“ lietuviški sintetiniai balsai. [Reginutė](https://robertasta.github.io/reginute/) – Robertas Tarasevičius, `lt_LT-reginute1-medium`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Ingutė](https://robertasta.github.io/ingute/) – Robertas & Claude, `lt_LT-ingute-medium`, sukurta „Reginutės“ pagrindu, [NewGenLTU Open RAIL-D 1.0](https://sitti.vdu.lt/newgenltu-openrail-d-license/). Abu „Piper“ balsai naudoja VU ir partnerių [LIEPA garsyno](https://huggingface.co/datasets/meldynamics/liepa-tts) bei Arūno Smaliuko `g2p-lt-lexicon` duomenis (CC BY 4.0). Iš sintetinių frazių parengti MP3 su pauzėmis. Modeliai nepridedami.
+
+Išskleiskite visą aplanką ir naršyklėje atidarykite `index.html`. Žaiskite horizontaliai. Visi failai vietiniai, interneto, serverio ir kompiliavimo nereikia.
+
+**Diegimas ir žaidimas be interneto.** Pasiekę žaidimą per HTTPS arba `localhost`, pirmą kartą palaukite, kol tėvų lange atsiras „Galima žaisti be interneto“. Jei naršyklė leidžia, spauskite „Įdiegti žaidimą“ arba pasirinkite pridėjimą prie pradžios ekrano naršyklės meniu. Išvalius svetainės duomenis reikės vėl atverti su internetu. Skirtinguose įrenginiuose, naršyklėse ir vietinėje versijoje progresas atskiras.
+
+**Tėvų lange** galima įjungti visą ekraną palaikomose naršyklėse ir atskirai nustatyti muzikos, balso ir efektų garsumą. Nustatymai pritaikomi grįžus. Kai kurios mobiliosios naršyklės riboja vietinių MP3 garsumo keitimą. Kiekvienas skaitmens klausimas su bent dviem pasirinkimais įskaitomas vieną kartą – po pirmo atsakymo arba parodytos pagalbos, net išėjus į žemėlapį. Ankstesnės versijos bendri rezultatai išlieka. Klaviatūra nustatymai atidaromi 1,5 sekundės laikant „Enter“ arba tarpą ant krumpliaračio.
+
+**Žaisti → Mano ūkis.** Tvartas, statybos, sodas, garažas ir javai pasiekiami iškart. Rodyklė „Dar daugiau“ veda į daržą, mišką, vištidę, gaisrinę, kelio tiesimą ir žiemą. Namelio mygtuku grįžtama į žemėlapį, iš jo – į pradžią. Užbaigus darbą „Žaisti“ grąžina į vietų pasirinkimą.
+
+**Statybos.** Nutempkite keturias ekskavatoriaus dalis į vietas. Pakaitomis traukite raudonas svirtis žemyn, laikykite savivarčio pedalą, išpilkite smėlį. Sudėkite pamatus, sienas, langus, duris ir stogą. Namas lieka žemėlapyje, vakare šviečia jo langai.
+
+**Kitos veiklos.** Sode palyginkite kiekius, išrinkite didžiausią obuolį ir rinkite nurodytos spalvos vaisius. Javus pjaukite tempdami kombainą į dešinę. Darže pasėkite, palaistykite ir surinkite morkas. Miške įkelkite ilgiausią rąstą, vištidėje surinkite kiaušinius, gaisrinėje gesinkite liepsnas. Sudėję kelio dalis iš eilės, veskite volą vingiais. Žiemą sukite vairo rankenėlę ir stumkite sniegą rodyklės kryptimi.
+
+**Garažas.** Keiskite spalvą, ratų apdailą ir padargus, prijunkite priekabą, išbandykite variklį, signalą, žibintus, plovyklą ir pasivažinėjimą. Už laisvą žaidimą žvaigždutės neskiriamos. Už misijas gaunate po vieną. Po 1 ir 2 atsiranda nauji traktoriai tvarte, po 3, 5, 10 ir 15 – ekskavatorius, savivartis, kombainas ir gaisrinė garaže. Po 7 atsiranda technikos pasirinkimo juosta, po 20 žuvytės mygtukas žemėlapyje atveria atminties žaidimą.
+
+**Pamaitink karvytes.** Pele ar pirštu nutempkite ratus ir žarnos galą į pažymėtas vietas. Pripilkite degalų, paspauskite raktelį ir laikykite pedalą. Kitu pirštu galima įjungti žibintus ar signalą. Nutempkite tiek šieno rulonų, kiek pažymėta vietų priekaboje. Paleiskite, kai laisvos vietos kontūras taps vientisas ir žalias. Pasirinkite skaitmenį ir patraukite svirtį žemyn. Plovykloje braukite per dėmes. Klaviatūros alternatyva: „Tab“, „Enter“ arba tarpas. Paspaudus užduoties pavadinimą kartojama balso instrukcija. Po nesėkmingo bandymo ar 6,5 s neveiklos rankytė parodo veiksmą.
+
+**Tėvams:** 1,5 s palaikykite krumpliaratį. Nustatykite ribą (1–5) kitai kelionei. Automatinis režimas pradeda iki 3, po dviejų savarankiškų atsakymų iš eilės ribą padidina vienetu, po klaidos ar užuominos sumažina. Tėvų pasirinkta riba turi pirmenybę. Rulonų kiekis parenkamas atsitiktinai, skaitmenų klausimą galima išjungti. Statistika skaičiuoja atsakytus klausimus su bent dviem pasirinkimais. Pirma ir antra baigtos kelionės atrakina papildomus traktorius. Nustatymai ir rezultatai saugomi naršyklės `localStorage`; jei saugykla neprieinama, perkrovus puslapį jie išnyksta. Nebaigta kelionė neišsaugoma.
+
+Žaidime kalba sintetinis „Microsoft“ balsas Ona (`lt-LT-OnaNeural`). Ratams, dėmėms ir šienui naudojami atskiri skaičiavimo įrašai su daiktavardžiais. Greitai spaudžiant skaičiai tariami iš eilės. Ankstesnis „Google Translate“ balsas liko tik palyginimui.
+
+`js/art.js`, `js/scenes.js` ir `js/machines.js` piešia SVG, `js/adventures.js` aprašo žemėlapį ir naujas veiklas, `js/game.js` valdo scenas, veiksmus ir garsą. Technikos garsai sintetiniai. „Fredoka“ ir „Nunito“ licencijos yra `assets/` aplanke. Prieš leidžiant pakeistą versiją `python3 tools/release.py` atnaujina `offline-files.js` ir ZIP. Atnaujinimas įsigalioja užvėrus senus žaidimo langus ir vėl atidarius žaidimą.
