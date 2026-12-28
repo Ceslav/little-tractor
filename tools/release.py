@@ -15,6 +15,6 @@ for path in files + ['sw.js']:
     digest.update((root / path).read_bytes())
 bundle = dict(version=digest.hexdigest()[:16], files=files)
 (root / 'offline-files.js').write_text('self.bundle=' + json.dumps(bundle, indent=2) + ';\n')
-with zipfile.ZipFile(root / 'Traktoriuko-pasaulis-1.1.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+with zipfile.ZipFile(root / 'Traktoriuko-pasaulis-1.2.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     for path in files + ['sw.js', 'offline-files.js', 'README.md']:
         archive.write(root / path, 'Traktoriuko-pasaulis/' + path)

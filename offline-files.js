@@ -1,5 +1,5 @@
 self.bundle={
-  "version": "495acade7c64a3c1",
+  "version": "b0bfe41f85f8f09d",
   "files": [
     "index.html",
     "balsai.html",
@@ -120,6 +120,16 @@ self.bundle={
     "assets/lt/yellow.mp3",
     "assets/menu.mp3",
     "assets/nunito.ttf",
+    "assets/soundscape/birds.mp3",
+    "assets/soundscape/build.mp3",
+    "assets/soundscape/cows.mp3",
+    "assets/soundscape/garage.mp3",
+    "assets/soundscape/garden.mp3",
+    "assets/soundscape/hens.mp3",
+    "assets/soundscape/meadow.mp3",
+    "assets/soundscape/tractor.mp3",
+    "assets/soundscape/wind.mp3",
+    "assets/soundscape/winter.mp3",
     "assets/spray.mp3",
     "assets/voices/dabartinis.mp3",
     "assets/voices/ingute.mp3",

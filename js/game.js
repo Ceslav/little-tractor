@@ -3,7 +3,8 @@
   const $=s=>document.querySelector(s), world=$('#world'), dialog=$('dialog');
   $('#farm').innerHTML=landscape();
   const config={limit:5,auto:true,level:3,streak:0,correct:0,attempts:0,model:0,sound:true,quiz:true,wins:0};
-  const volumes=['musicVolume','voiceVolume','effectVolume'];
+  const defaults={musicVolume:32,voiceVolume:100,effectVolume:100,natureVolume:25};
+  const volumes=Object.keys(defaults);
   const integer=(value,min=0,max=Number.MAX_SAFE_INTEGER,fallback=0)=>
     Number.isSafeInteger(value)&&value>=min&&value<=max?value:fallback;
   let saved={};
@@ -14,7 +15,7 @@
   config.correct=integer(saved.correct,0,config.attempts);
   config.streak=integer(saved.streak,0,1);
   config.model=integer(saved.model,0,Math.min(2,config.wins));
-  for(const key of volumes)config[key]=integer(saved[key],0,100,key==='musicVolume'?32:100);
+  for(const key of volumes)config[key]=integer(saved[key],0,100,defaults[key]);
   config.completed=saved.completed?Object.fromEntries(Object.entries(saved.completed)
     .filter(([key])=>/^[a-z]+$/.test(key)).map(([key,n])=>[key,integer(n)])):{farm:config.wins};
   const garage=saved.garage||{};
@@ -27,6 +28,29 @@
   function save(){try {localStorage.tractorFarm=JSON.stringify(config)} catch {}}
   const voice=new Audio();
   const music=$('#menuMusic');
+  const loops={menu:music};
+  for(const name of ['meadow','tractor','build','garden','garage','winter','birds','cows','hens','wind']){
+    const player=new Audio();
+    player.preload='none';
+    player.loop=true;
+    player.src=`assets/soundscape/${name}.mp3`;
+    loops[name]=player;
+  }
+  const mix=new Map([[music,music.volume]]);
+  let fadeFrame,ducked=false;
+  function soundtrack(){
+    if(stage==='start')return ['menu'];
+    if(stage==='map'||stage==='more')return ['meadow','birds'];
+    switch(adventures.mission){
+      case 'garage':return ['garage'];
+      case 'build':case 'road':return ['build','wind'];
+      case 'fruit':case 'garden':case 'memory':return ['garden','birds'];
+      case 'eggs':return ['garden','hens'];
+      case 'snow':return ['winter','wind'];
+      case 'farm':return ['tractor',stage==='feed'||stage==='win'?'cows':'birds'];
+      default:return ['tractor','wind'];
+    }
+  }
   let welcome=false, welcomed=false;
   function musicFailed(error){
     if(error.name==='NotAllowedError'&&!welcomed&&!welcome&&stage==='start'&&
@@ -36,13 +60,42 @@
     }
     updateMusicIcon();
   }
-  function syncMusic(){
-    if(stage!=='start'||document.hidden||!config.sound||!config.music||!config.musicVolume){
-      music.pause();
-    }else if(music.paused&&!welcome){
-      music.play().catch(musicFailed);
+  function syncMusic(duration=950){
+    cancelAnimationFrame(fadeFrame);
+    const [theme,nature]=soundtrack();
+    const muted=document.hidden||!config.sound||welcome;
+    const quiet=ducked?.23:1;
+    const targets=new Map();
+    if(!muted&&config.music&&config.musicVolume){
+      targets.set(loops[theme],quiet*config.musicVolume/100*(theme==='menu'?1:.58));
     }
+    if(!muted&&nature&&config.natureVolume)targets.set(loops[nature],quiet*config.natureVolume/100);
+    for(const player of targets.keys()){
+      if(!mix.has(player))mix.set(player,0);
+      setVolume(player,mix.get(player));
+      if(player.paused)player.play().catch(error=>{
+        if(player===music)musicFailed(error);
+      });
+    }
+    const initial=new Map(mix),start=performance.now();
+    function fade(now){
+      const progress=muted||!duration?1:Math.min(1,Math.max(0,(now-start)/duration));
+      for(const [player,from] of initial){
+        const to=targets.get(player)||0;
+        const value=progress===1?to:from+(to-from)*progress;
+        setVolume(player,value);
+        if(!to&&progress===1){player.pause();mix.delete(player)}
+        else mix.set(player,value);
+      }
+      if(progress<1)fadeFrame=requestAnimationFrame(fade);
+    }
+    fade(start);
     updateMusicIcon();
+  }
+  function duck(active){
+    if(ducked===active)return;
+    ducked=active;
+    syncMusic(active?190:680);
   }
   function updateMusicIcon(){
     const control=$('[data-do=music]');
@@ -68,7 +121,7 @@
     if(probe.volume===.5)return;
     audio ||= new AudioContext();
     audio.resume();
-    for(const player of [music,voice,...Object.values(effects)]){
+    for(const player of [...Object.values(loops),voice,...Object.values(effects)]){
       const gain=audio.createGain();
       audio.createMediaElementSource(player).connect(gain).connect(audio.destination);
       gains.set(player,gain);
@@ -80,7 +133,7 @@
     else player.volume=value;
   }
   function applyVolumes(){
-    setVolume(music,config.musicVolume/100);
+    for(const [player,value] of mix)setVolume(player,value);
     setVolume(voice,config.voiceVolume/100);
     for(const [name,sound] of Object.entries(effects)){
       setVolume(sound,(name==='engine'?.32:.48)*config.effectVolume/100);
@@ -110,6 +163,7 @@
     spokenCount=0;
     voice.onended=voice.onerror=null;
     voice.pause();
+    duck(false);
     const done=afterSpeech;
     afterSpeech=null;
     done?.();
@@ -134,6 +188,7 @@
       }else stopVoice();
     }
     voice.src=`assets/lt/${i}.mp3`;
+    duck(true);
     voice.onended=voice.onerror=finish;
     clipTimer=setTimeout(finish,number?3000:10000);
     voice.play().catch(finish);
@@ -496,7 +551,7 @@
     if(a==='music'){
       config.music=music.paused;
       if(config.music){config.sound=true;if(!config.musicVolume)config.musicVolume=32;applyVolumes()}
-      save();render();syncMusic();return;
+      save();render();syncMusic(0);return;
     }
     if(a==='sound'){config.sound=!config.sound;save();render();syncMusic();if(config.sound)say(0);else stopVoice();return}
     if(a==='cow')return tone(163,89,1.1,'triangle',.28);
@@ -507,6 +562,7 @@
       stop();stopVoice();
       $('#limit').value=config.limit;$('#auto').checked=config.auto;$('#quiz').checked=config.quiz;$('#sound').checked=config.sound;
       for(const key of volumes)$('#'+key).value=config[key];
+      $('#musicEnabled').checked=config.music;
       $('#digits').textContent=config.digits.map(({attempts,correct},i)=>`${i+1}  ·  ${attempts?correct+' / '+attempts:'dar nebandyta'}`).join('\n');
       $('#progress').textContent=`Kelionės: ${config.wins} · Traktoriai: ${Math.min(3,config.wins+1)}/3`;
       $('#achievements').innerHTML=adventures.stats();
@@ -561,11 +617,14 @@
   $('#resume').onclick=()=>dialog.close();
   dialog.onclose=()=>{
     for(const key of volumes)config[key]=+$('#'+key).value;
+    config.music=$('#musicEnabled').checked;
     applyVolumes();
     config.limit=+$('#limit').value;config.auto=$('#auto').checked;config.quiz=$('#quiz').checked;config.sound=$('#sound').checked;save();
-    if(!config.sound||!config.musicVolume)welcome=false;
-    if(stage==='start'){render();syncMusic()}
-    else {hintLater();say(instruction())}
+    if(!config.sound||!config.musicVolume||!config.music)welcome=false;
+    if(stage==='start')render();
+    else hintLater();
+    syncMusic(0);
+    if(stage!=='start')say(instruction());
     $('[data-do=settings]')?.focus({preventScroll:true});
   };
   const point=e=>new DOMPoint(e.clientX,e.clientY).matrixTransform(world.getScreenCTM().inverse());
@@ -649,6 +708,7 @@
   document.addEventListener('pointerdown',enableMixer,{once:true,capture:true});
   document.addEventListener('keydown',enableMixer,{once:true,capture:true});
   function unlockMusic(e){
+    if(stage!=='start'&&!dialog.open&&[...mix.keys()].some(player=>player.paused))syncMusic();
     if(stage!=='start'||!music.paused||dialog.open)return;
     const action=e.target.closest?.('[data-do]')?.dataset.do;
     if(!['music','sound','play'].includes(action))syncMusic();

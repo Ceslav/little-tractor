@@ -1,6 +1,8 @@
-# Traktoriuko pasaulis 1.1
+# Traktoriuko pasaulis 1.2
 
-Pradinio ekrano melodija (`assets/menu.mp3`) paleidžiama vos atvėrus puslapį, jei naršyklė leidžia. Jei naršyklė blokuoja automatinį atkūrimą, palieskite traktoriuką arba užrašą „Paliesk traktoriuką“. Nata įjungia ir išjungia muziką, garsiakalbis valdo visus garsus. Pradėjus kelionę muzika nutyla. Išjungus muziką ar garsą, kitą kartą iškart rodomas meniu.
+Pradinio ekrano melodija (`assets/menu.mp3`) paleidžiama vos atvėrus puslapį, jei naršyklė leidžia. Jei naršyklė blokuoja automatinį atkūrimą, palieskite traktoriuką arba užrašą „Paliesk traktoriuką“. Nata įjungia ir išjungia viso žaidimo muziką, garsiakalbis valdo visus garsus.
+
+Žemėlapiui, traktoriui, statyboms, sodui, garažui ir žiemai sukurtos šešios originalios melodijos. Kalbant Onai muzika ir aplinkos garsai pritildomi. Tėvų nustatymuose „Foninė muzika“ valdo melodijas, „Aplinka“ – sintetinius paukščių, vištų, karvių ir vėjo garsus. Nustačius „Aplinka“ į nulį, šie garsai išjungiami.
 
 **Balsų perklausa:** atidarykite [balsai.html](balsai.html). Galima palyginti penkis sintetinius balsus įprastu arba 15 % lėtesniu tempu. Tai atskiri bandymai, žaidimo įgarsinimas nepasikeis.
 
