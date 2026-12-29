@@ -1,4 +1,14 @@
-# Traktoriuko pasaulis 1.3.2
+# Traktoriuko pasaulis 2.0
+
+Išskleiskite visą ZIP archyvą ir naršyklėje atidarykite `index.html`. Žaiskite horizontaliai. Visi failai vietiniai, interneto, serverio ir kompiliavimo nereikia.
+
+**Žaisti → Dar daugiau → Slėnis.** Atvežkite penkias lentas, sudėkite jas ant tilto ir pervažiuokite jį. Prikabinkite lyną ir ištraukite automobilį iš purvo. Sukelkite vištytes į priekabą, suskaičiuokite jas ir nuvežkite namo. Kai žaidimas paklaus, kiek yra vištyčių, ekrano skaitytuvu galėsite jas suskaičiuoti po vieną. Remontuodami traktorių uždėkite ratą, palieskite keturis varžtus ir įpilkite alyvos. Važiuodami laikykite nuspaudę žalią pedalą. Kitu pirštu galite įjungti žibintus ar paspausti signalą.
+
+Slėnyje lentą, kablį, vištytę, ratą ar alyvos indą galite tempti arba paliesti ir tada paliesti rankyte pažymėtą vietą. Dar kartą palietę tą patį daiktą atšauksite pasirinkimą.
+
+**Lipdukai.** Žemėlapyje palieskite žvaigždžių skaitiklį. Už kiekvieną skirtingą užbaigtą darbą gaunate lipduką. Atlikus darbą daugiau nei 99 kartus, žemėlapyje rodoma „×99+“, o tikslų skaičių rasite tėvų lange. Albume galima pasirinkti ir dar neatliktą darbą. Tvenkinys atsiveria po 20 žvaigždučių. Surinkus 3, 6, 10 ir 15 lipdukų medaliai atrakina violetinę spalvą, naujus ratlankius, vėliavėlę ir turkio spalvą garaže. Pelnyti medaliai albume pažymėti varnele. Įskaitomi ankstesni išsaugoti darbai. Kad išliktų vietinės versijos pažanga, prieš naujindami pasidarykite kopiją ir žaidimą atidarykite tuo pačiu keliu toje pačioje naršyklėje.
+
+**Ūkis ir orai.** Žemėlapyje matyti atliktų darbų rezultatai. Paros metas nustatomas pagal įrenginio laikrodį įėjus į sceną, o orai keičiasi pagal užbaigtų darbų skaičių. Žiemos užduotyje sninga ir girdėti vėjas. Tėvų lange išjungus „Paros metas ir orų efektai“, išjungiami ir orų garsai. Lipdukų albume orų efektų ir jų garsų nėra. Lietaus ir naktinių vabzdžių garsumą valdo „Aplinka“. Įjungus sumažintą judesį įrenginyje, dekoracijos nejuda, o važiuojant pakelės medžiai ir krūmai neslenka.
 
 Atidarant žaidimą internetu pirmiausia prašoma naujo pradinio puslapio. Jei ryšio nėra arba atsakymas užtrunka ilgiau nei 3 sekundes, naudojama išsaugota kopija. Naujinant pakartotinai naudojami nepasikeitę failai. Tėvų lange „Tikrinti naujinimus“ patikrina `release.json` ir parodo būseną. Įdiegtas naujinimas pritaikomas uždarius nustatymus meniu arba žemėlapyje.
 
@@ -13,8 +23,6 @@ Pradinio ekrano melodija (`assets/menu.mp3`) paleidžiama vos atvėrus puslapį,
 **Balsų perklausa:** atidarykite [balsai.html](balsai.html). Galima palyginti penkis sintetinius balsus įprastu arba 15 % lėtesniu tempu. Tai atskiri bandymai, žaidimo įgarsinimas nepasikeis.
 
 Ona ir Leonas – „Microsoft“ lietuviški sintetiniai balsai. [Reginutė](https://robertasta.github.io/reginute/) – Robertas Tarasevičius, `lt_LT-reginute1-medium`, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Ingutė](https://robertasta.github.io/ingute/) – Robertas & Claude, `lt_LT-ingute-medium`, sukurta „Reginutės“ pagrindu, [NewGenLTU Open RAIL-D 1.0](https://sitti.vdu.lt/newgenltu-openrail-d-license/). Abu „Piper“ balsai naudoja VU ir partnerių [LIEPA garsyno](https://huggingface.co/datasets/meldynamics/liepa-tts) bei Arūno Smaliuko `g2p-lt-lexicon` duomenis (CC BY 4.0). Iš sintetinių frazių parengti MP3 su pauzėmis. Modeliai nepridedami.
-
-Išskleiskite visą aplanką ir naršyklėje atidarykite `index.html`. Žaiskite horizontaliai. Visi failai vietiniai, interneto, serverio ir kompiliavimo nereikia.
 
 **Diegimas ir žaidimas be interneto.** Pasiekę žaidimą per HTTPS arba `localhost`, pirmą kartą palaukite, kol tėvų lange atsiras „Galima žaisti be interneto“. Jei naršyklė leidžia, spauskite „Įdiegti žaidimą“ arba pasirinkite pridėjimą prie pradžios ekrano naršyklės meniu. Išvalius svetainės duomenis reikės vėl atverti su internetu. Skirtinguose įrenginiuose, naršyklėse ir vietinėje versijoje progresas atskiras.
 

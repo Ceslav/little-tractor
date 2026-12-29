@@ -23,6 +23,15 @@ text{font-family:Fredoka,sans-serif;font-weight:700;text-anchor:middle;paint-ord
 .press,.spin,.bob,.bounce,.hint,.tilt,.tip,.fly{transform-box:fill-box;transform-origin:center}
 .press{transition:scale .12s}
 .spin{animation:roll 14s linear infinite}
+.drift{animation:drift 18s ease-in-out infinite alternate}
+.wander{animation:wander 7s ease-in-out infinite alternate}
+.commute{animation:commute 8s ease-in-out infinite alternate}
+.shower{animation:shower 2.8s linear infinite}
+@keyframes drift{to{transform:translate(170px,-12px)}}
+@keyframes wander{to{transform:translate(119px,-40px)}}
+@keyframes commute{to{transform:translate(190px,10px)}}
+@keyframes shower{0%{opacity:0;transform:translate(25px,-90px)}30%,70%{opacity:1}100%{opacity:0;transform:translate(-25px,90px)}}
+@media(prefers-reduced-motion:reduce){.drift,.wander,.commute,.shower{animation:none}}
 .moving .wheel{animation:roll .85s linear infinite;transform-box:fill-box;transform-origin:center}
 .bob{animation:bob 2.7s ease-in-out infinite}
 .bounce{animation:bob .35s ease-in-out infinite}

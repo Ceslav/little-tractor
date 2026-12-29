@@ -20,6 +20,8 @@ window.Farm = (() => {
     ${grad('play','#b6fa49','#72d924','#41ba1b')}
     ${grad('milk','white','#fffdf3','#e5dcbd')}
     ${grad('pink','#ffbfad','#f98880')}
+    ${grad('violet','#e2c6ff','#9552eb','#672cbd')}
+    ${grad('turquoise','#a3ffec','#12d6ba','#008f93')}
     <g id="cloud"><path fill="#d9f6ff" d="M0 0Q-12-29 34-33Q45-92 103-59Q151-146 211-55Q274-69 275-22Q319-20 312 0Z"/>
     <path fill="white" d="M0 0Q7-36 49-24Q81-70 113-44Q152-125 206-41Q255-56 262-12Q292-24 312 0Q170 12 0 0"/></g>
     <g id="tree"><path d="M-11 0L-6-88H8L15 0" fill="#995329"/>

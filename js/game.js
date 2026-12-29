@@ -10,7 +10,7 @@
     Number.isSafeInteger(value)&&value>=min&&value<=max?value:fallback;
   let saved={};
   try { saved=JSON.parse(localStorage.tractorFarm)||{}; } catch {}
-  for(const key of ['sound','quiz','auto','music'])config[key]=saved[key]!==false;
+  for(const key of ['sound','quiz','auto','music','weatherEnabled'])config[key]=saved[key]!==false;
   for(const key of ['limit','level'])config[key]=integer(saved[key],1,maximum,config[key]);
   // Before 1.1 there were no per-number statistics.
   if(saved.limit===5&&config.auto&&(!saved.digits||saved.digits.length===5))config.limit=maximum;
@@ -22,7 +22,7 @@
   config.completed=saved.completed?Object.fromEntries(Object.entries(saved.completed)
     .filter(([key])=>/^[a-z]+$/.test(key)).map(([key,n])=>[key,integer(n)])):{farm:config.wins};
   const garage=saved.garage||{};
-  config.garage={color:integer(garage.color,0,4),wheels:integer(garage.wheels,0,3),
+  config.garage={color:integer(garage.color,0,6),wheels:integer(garage.wheels,0,4),flag:garage.flag===true,
     tool:integer(garage.tool,0,3),trailer:garage.trailer===true};
   config.digits=Array.from({length:maximum},(_,i)=>{
     const row=saved.digits?.[i],attempts=integer(row?.attempts);
@@ -35,7 +35,7 @@
   let reuseMenuPlayer=false;
   const loops={menu:music};
   const themes=['meadow','tractor','build','garden','garage','winter'];
-  for(const name of [...themes,'birds','cows','hens','wind']){
+  for(const name of [...themes,'birds','cows','hens','wind','rain','night']){
     const player=new Audio();
     player.preload='none';
     player.loop=true;
@@ -55,15 +55,17 @@
   let fadeFrame,ducked=false;
   function soundtrack(){
     if(stage==='start')return ['menu'];
-    if(stage==='map'||stage==='more')return ['meadow','birds'];
+    if(stage==='album')return ['meadow'];
+    const nature=adventures.ambience();
+    if(adventures.pages[stage])return ['meadow',nature];
     switch(adventures.mission){
-      case 'garage':return ['garage'];
-      case 'build':case 'road':return ['build','wind'];
-      case 'fruit':case 'garden':case 'memory':return ['garden','birds'];
-      case 'eggs':return ['garden','hens'];
-      case 'snow':return ['winter','wind'];
-      case 'farm':return ['tractor',stage==='feed'||stage==='win'?'cows':'birds'];
-      default:return ['tractor','wind'];
+      case 'garage':case 'repair':return ['garage'];
+      case 'build':case 'road':case 'bridge':return ['build',nature];
+      case 'fruit':case 'garden':case 'memory':return ['garden',nature];
+      case 'eggs':case 'animals':return ['garden','hens'];
+      case 'snow':return config.weatherEnabled?['winter',nature]:['winter'];
+      case 'farm':return ['tractor',stage==='feed'||stage==='win'?'cows':nature];
+      default:return ['tractor',nature];
     }
   }
   let welcome=false, welcomed=false;
@@ -194,11 +196,11 @@
     if(config.model===2&&!['load','hose','fuel','wash','brush','rinse','start','win'].includes(stage))art+=at(477,232,.76,bucket());
     return art;
   }
-  const pendingNumbers=[];
+  const pendingSpeech=[];
   let speakingNumber=false, spokenCount=0, afterSpeech, clipTimer;
   function stopVoice(){
     clearTimeout(clipTimer);
-    pendingNumbers.length=0;
+    pendingSpeech.length=0;
     speakingNumber=false;
     spokenCount=0;
     voice.onended=voice.onerror=null;
@@ -211,20 +213,21 @@
   function say(i,quantity=0){
     if(!config.sound || !config.voiceVolume || dialog.open || document.hidden)return;
     const number=quantity>0;
-    if(number&&speakingNumber){
-      pendingNumbers.push([i,quantity]);
+    if(speakingNumber&&(number||i===15)){
+      // Keep one closing praise clip behind the numbers, even on rapid taps.
+      if(number||pendingSpeech.at(-1)?.[0]!==15)pendingSpeech.push([i,quantity]);
       return;
     }
-    if(!number)pendingNumbers.length=0;
+    if(!number)pendingSpeech.length=0;
     speakingNumber=number;
     spokenCount=quantity;
     if(number&&$('#counter text'))$('#counter text').textContent=spokenCount;
     clearTimeout(clipTimer);
     function finish(){
       if(voice.onended!==finish)return;
-      if(pendingNumbers.length){
+      if(pendingSpeech.length){
         speakingNumber=false;
-        say(...pendingNumbers.shift());
+        say(...pendingSpeech.shift());
       }else stopVoice();
     }
     voice.src=`assets/lt/${i}.mp3`;
@@ -249,7 +252,7 @@
   }
   const blue=getComputedStyle(document.documentElement).getPropertyValue('--ink').trim();
   const text=(x,y,size,str,color='white',border=0)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${color}" stroke="${blue}" stroke-width="${border}">${str}</text>`;
-  const button=(action,label,x,y,art,cls='')=>at(x,y,1,`<g role="button" aria-label="${label}" tabindex="0" data-do="${action}"><g class="press"><g class="${cls}">${art}</g></g></g>`);
+  const button=(action,label,x,y,art,cls='',pressed)=>at(x,y,1,`<g role="button" aria-label="${label}"${pressed===undefined?'':` aria-pressed="${pressed}"`} tabindex="0" data-do="${action}"><g class="press"><g class="${cls}">${art}</g></g></g>`);
   const line=(d,w=8,c=blue)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" fill="none"/>`;
   const icons={
     home:`<path d="M-25 0L0-24L25 0H19V21H6V4H-6V21H-19V0" fill="${blue}"/>`,
@@ -278,6 +281,7 @@
   let stage='start',count=0,target=1,used=[],distance=0,lights=false,driving=false,choices=3;
   let timer,locked=false,frame,wrong=0,helper,hold,pausedAction;
   const pointers=new Map();
+  let selectedPiece;
   const filledSlots=new Set();
   function countClip(n){
     if(stage==='wheels')return `wheel${n}`;
@@ -313,6 +317,8 @@
     clearTimeout(timer);
     timer=setTimeout(()=>{if(document.hidden)pausedAction=fn;else fn()},ms);
   }
+  const garageStages=['garage','repair','bolts','oil'];
+  const indoorStages=[...garageStages,'wheels','fleet','wash','brush','rinse','fuel','hose'];
   function enter(next){
     stop(); clearTimeout(timer);
     clearInputs();
@@ -322,7 +328,8 @@
     if(next==='win'){config.wins++;save()}
     afterSpeech=null;
     stopVoice();
-    $('#backdrop').innerHTML=background(adventures.drives.includes(stage)?'drive':stage==='garage'?'fleet':stage);
+    const backdrop=adventures.drives.includes(stage)?'drive':garageStages.includes(stage)?'fleet':stage;
+    $('#backdrop').innerHTML=stage==='boards'?adventures.boardTerrain():background(backdrop);
     render();
     syncMusic();
     if(keyboard)$('#scene [data-do]')?.focus({preventScroll:true});
@@ -387,12 +394,33 @@
       button('nozzle','Prijunk žarną',1140,526,dot(0,0,90,'#fff8')+nozzle,'hint'):
       counter(count,shortGoal())+button('pump','Įpilti degalų',938,305,body)+at(755,524,1,nozzle));
   }
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  function vehicleTransform(){
+    const bounce=reducedMotion.matches?0:6*Math.sin(distance*45);
+    // Fit the whole tractor on each bank, outside the river (x=357–923).
+    if(stage==='cross')return `translate(${30+905*distance} ${340+bounce}) scale(.62)`;
+    return `translate(${40+715*distance} ${315+bounce}) scale(.8)`;
+  }
+  function positionDrive(refresh=false){
+    const vehicle=$('#vehicle');
+    if(!vehicle)return;
+    vehicle.setAttribute('transform',vehicleTransform());
+    $('#trail').setAttribute('width',Math.max(24,distance*608));
+    if(reducedMotion.matches&&!refresh)return;
+    const scroll=reducedMotion.matches?0:distance;
+    $('#trees')?.setAttribute('transform',`translate(${-scroll*900} 0)`);
+    $('#passing').setAttribute('transform',`translate(${-scroll*2240} 0)`);
+  }
+  reducedMotion.addEventListener('change',()=>positionDrive(true));
   function drive(){
-    return `${rect(328,145,624,38,19,'white')}<rect id="trail" x="336" y="152" width="${Math.max(24,distance*608)}" height="24" rx="12" fill="#57ba25"/>
+    const effectsArt=smoke+`<path id="beam" d="M482 192L854 52V336L482 216" fill="#fff78c99" visibility="${lights?'visible':'hidden'}"/>`;
+    const vehicle=adventures.drives.includes(stage)?adventures.driveVehicle(effectsArt):tractor()+effectsArt;
+    return `${rect(328,145,624,38,19,'white')}<rect id="trail" x="336" y="152" height="24" rx="12" fill="#57ba25"/>
     <g id="passing">${many(10,i=>use('bush',i*490-400,538,.67)+`<g color="white">${use('flower',i*490-375,507,.8)}</g>`)}</g>
-    <g id="vehicle" transform="translate(${40+distance*715} 315) scale(.8)"><g class="motor">${adventures.drives.includes(stage)?adventures.vehicle():tractor()}${smoke}</g><path id="beam" d="M482 192L854 52V336L482 216" fill="#fff78c99" visibility="${lights?'visible':'hidden'}"/></g>
+    ${adventures.road()}
+    <g id="vehicle"><g class="motor">${vehicle}</g></g>
     ${button('horn','Signalas',177,689,circle('horn',67,'url(#gold)'))}
-    ${button('light','Žibintai',351,689,circle('light',67))}
+    ${button('light','Žibintai',351,689,circle('light',67),'',lights)}
     ${stage==='key'?button('key','Užvesti',680,470,dot(0,0,109,'white')+dot(0,0,98,'url(#gold)')+dot(-31,-22,38,blue)+dot(-31,-22,19,'white')+line('M-10 3L52 58M36 42L53 24',19),'hint'):button('pedal','Važiuoti',1065,672,circle('pedal',94,'url(#play)'),'hint')}`;
   }
   function haySlots(){
@@ -463,19 +491,28 @@
   function win(){
     const reward=adventures.rewards[config.wins];
     return (adventures.award()||at(352,238,1,tractor())+cow(1000,365,1))+play()+text(640,178,54,`★ ${config.wins}`,'#ffd334',10)+
-      (reward?text(640,222,38,`+ ${reward}`,'white',7):'')+
+      text(640,222,34,[reward,adventures.sticker].filter(Boolean).join('  ·  '),'white',7)+
       (config.wins<=2?at(95,327,.39,window.Farm.tractor().replaceAll('url(#green)',config.wins===1?'url(#red)':'url(#glass)'))+text(191,518,38,'Naujas!','white',7):'')+
       `<g pointer-events="none">${many(80,i=>at((i*97)%1280,-(i*53)%460,1,`<g class="fly" style="animation-delay:${i%9*.15}s">${rect(0,0,14,25,4,['#fd6930','#feda24','#19abef','#f75b93'][i%4])}</g>`))}</g>`;
   }
   function render(){
+    cancelTapInput();
     const start=stage==='start';
-    const inMenu=start||stage==='map'||stage==='more';
+    const inMenu=start||!!adventures.pages[stage]||stage==='album';
     const enteredMenu=inMenu&&document.body.dataset.scene!==stage;
     document.body.dataset.scene=stage;
     document.body.toggleAttribute('data-menu',inMenu);
     if(enteredMenu)document.dispatchEvent(new Event('farm-menu'));
     const views={start:menu,fleet,wheels,hose:fuel,fuel,key:drive,drive,load,quiz,feed,wash,brush:wash,rinse:wash,win};
-    $('#scene').innerHTML=(views[stage]||(isQuiz()?quiz:adventures.drives.includes(stage)?drive:adventures.draw))();
+    const weather=$('#weather');
+    const weatherKey=stage+':'+config.weatherEnabled;
+    if(weather.dataset.key!==weatherKey){
+      weather.dataset.key=weatherKey;
+      weather.innerHTML=inMenu||indoorStages.includes(stage)?'':adventures.weather();
+    }
+    const view=views[stage]||(isQuiz()?quiz:adventures.drives.includes(stage)?drive:adventures.draw);
+    $('#scene').innerHTML=view();
+    if(view===drive)positionDrive(true);
     const singular={wheels:'Uždėk ratą',wash:'Uždenk dėmę putomis',brush:'Nušveisk dėmę'};
     const title=start?'Traktoriuko pasaulis':adventures.name||(choices===1&&singular[stage])||steps[stage][0];
     $('#live').textContent=title;
@@ -512,6 +549,22 @@
       return `<ellipse cx="${d.x}" cy="${d.y}" rx="${d.rx||(d.r?d.r*.82:64*d.scale)}" ry="${d.ry||(d.r?d.r*.82:52*d.scale)}" fill="${active?'#90ee4899':'#fff3'}" stroke="${active?'#2d8d27':'white'}" stroke-width="7" stroke-dasharray="${active?'none':'10 7'}"/>`;
     }).join('');
   }
+  function selectPiece({el,action,center}){
+    clearTimeout(helper);
+    selectedPiece=el;
+    el.setAttribute('aria-pressed','true');
+    const {x,y,width,height}=el.getBBox();
+    const outline=`<rect x="${x-9}" y="${y-9}" width="${width+18}" height="${height+18}" rx="22" fill="none" stroke="${blue}" stroke-width="7"/>`;
+    const check=dot(0,0,24,blue)+line('M-11 0L-3 9L12-9',7,'white');
+    const [target]=destinations(action);
+    $('#guide').insertAdjacentHTML('beforeend',at(center.x,center.y,1,outline+at(x+width,y,1,check))+at(target.x,target.y+9,1.25,hand));
+  }
+  function clearSelection(){
+    if(!selectedPiece)return;
+    selectedPiece.setAttribute('aria-pressed','false');
+    selectedPiece=null;
+    $('#guide').replaceChildren();
+  }
   function hintLater(delay=6500){
     clearTimeout(helper);
     $('#guide').innerHTML='';
@@ -534,7 +587,7 @@
         }):[p,end];
         const path=route.map(({x,y},i)=>`${i?'L':'M'}${x} ${y}`).join('');
         guide.insertAdjacentHTML('afterbegin',`<g stroke-dasharray="8 15">${line(path,12,blue)}${line(path,6,'white')}</g>`);
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        if(!reducedMotion.matches){
           const frames=route.map(({x,y},i)=>({transform:`translate(${x-p.x}px,${y-p.y}px)`,offset:.2+.61*i/(route.length-1)}));
           const moving=document.createElementNS(world.namespaceURI,'g');
           moving.append(guide.lastElementChild);
@@ -559,11 +612,8 @@
     function tick(now){
       distance=Math.min(1,distance+Math.min(now-last,80)/4500);
       last=now;
-      $('#trees').setAttribute('transform',`translate(${-distance*900} 0)`);
-      $('#vehicle').setAttribute('transform',`translate(${40+715*distance} ${315+6*Math.sin(distance*45)}) scale(.8)`);
-      $('#trail').setAttribute('width',Math.max(24,distance*608));
-      $('#passing').setAttribute('transform',`translate(${-distance*2240} 0)`);
-      if(distance>=1){stop();later(stage==='truck'?'tip':stage==='ride'?'garage':'load',450)}
+      positionDrive();
+      if(distance>=1){stop();later(adventures.routes[stage]||(stage==='truck'?'tip':stage==='ride'?'garage':'load'),450)}
       else frame=requestAnimationFrame(tick);
     }
     frame=requestAnimationFrame(tick);
@@ -594,7 +644,7 @@
     save();
   }
   function act(a,slot){
-    if(a==='home')return enter(['map','more'].includes(stage)?'start':adventures.mission==='garage'&&stage!=='garage'?'garage':adventures.area);
+    if(a==='home')return enter(adventures.pages[stage]?'start':adventures.mission==='garage'&&!['garage','album'].includes(stage)?'garage':adventures.area);
     if(welcome&&(a==='welcome'||a==='sound')){
       welcome=false;
       welcomed=true;
@@ -621,6 +671,7 @@
       $('#limit').value=config.limit;$('#auto').checked=config.auto;$('#quiz').checked=config.quiz;$('#sound').checked=config.sound;
       for(const key of volumes)$('#'+key).value=config[key];
       $('#musicEnabled').checked=config.music;
+      $('#weatherEnabled').checked=config.weatherEnabled;
       $('#digits').textContent=config.digits.map(({attempts,correct},i)=>`${i+1}  ·  ${attempts?correct+' / '+attempts:'dar nebandyta'}`).join('\n');
       $('#progress').textContent=`Kelionės: ${config.wins} · Traktoriai: ${Math.min(3,config.wins+1)}/3`;
       $('#achievements').innerHTML=adventures.stats();
@@ -634,7 +685,12 @@
     if(a.startsWith('model')){config.model=+a.slice(5);save();return enter('wheels')}
     if(a==='nozzle'){effect('bolt');return enter('fuel')}
     if(a==='key'){effect('bolt');return enter('drive')}
-    if(a==='light'){lights=!lights;$('#beam').setAttribute('visibility',lights?'visible':'hidden');return}
+    if(a==='light'){
+      lights=!lights;
+      $('#beam').setAttribute('visibility',lights?'visible':'hidden');
+      $('[data-do=light]').setAttribute('aria-pressed',String(lights));
+      return;
+    }
     if(a==='lever'){
       $('#bed').classList.add('tip');tone(160,600,1,'triangle');
       locked=true;
@@ -643,7 +699,7 @@
     if(a.startsWith('num')){
       const correct=+a.slice(3)===target;
       recordAnswer(correct);
-      if(correct){tone(560,985,.45);say(15);later(stage==='quiz'?'feed':'win')}
+      if(correct){tone(560,985,.45);say(15);later(stage==='quiz'?'feed':adventures.afterQuiz)}
       else{wrong=+a.slice(3);say(14);render();hintLater(1300)}
       return;
     }
@@ -662,7 +718,7 @@
       say(countClip(count),count);render();
       if(stage==='load'){
         const lift=$('#loader');
-        const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:820;
+        const duration=reducedMotion.matches?0:820;
         lift.style.transformOrigin='0 0';
         lift.animate([{transform:'rotate(0)'},{transform:'rotate(-52deg)'},{transform:'rotate(0)'}],duration);
       }
@@ -676,11 +732,11 @@
   dialog.onclose=()=>{
     for(const key of volumes)config[key]=+$('#'+key).value;
     config.music=$('#musicEnabled').checked;
+    config.weatherEnabled=$('#weatherEnabled').checked;
     applyVolumes();
     config.limit=+$('#limit').value;config.auto=$('#auto').checked;config.quiz=$('#quiz').checked;config.sound=$('#sound').checked;save();
     if(!config.sound||!config.musicVolume||!config.music)welcome=false;
-    if(stage==='start')render();
-    else hintLater();
+    render();
     syncMusic(0);
     if(stage!=='start')say(instruction());
     $('[data-do=settings]')?.focus({preventScroll:true});
@@ -740,12 +796,20 @@
     });
   }
   function clearInputs(){
+    clearSelection();
     for(const {el} of pointers.values())el?.removeAttribute('transform');
     pointers.clear();
     clearTimeout(hold);
     $('#wand')?.remove();
     $('[data-do=settings]')?.classList.remove('holding');
   }
+  function cancelTapInput(){
+    if(!adventures.tapStages.includes(stage)||(!selectedPiece&&!pointers.size))return;
+    clearInputs();
+    hintLater();
+  }
+  window.addEventListener('blur',cancelTapInput);
+  document.addEventListener('keydown',cancelTapInput,true);
   let keyboard=false;
   function startHold(el){
     clearTimeout(hold);
@@ -777,13 +841,22 @@
   world.addEventListener('pointerdown',e=>{
     keyboard=false;
     const el=e.target.closest('[data-do]');
-    if(e.button!==0||(!el&&!washNext[stage]))return;
-    const action=el?.dataset.do||'wipe';
-    if(pointers.size&&(!['drive','ride','truck','wash','brush','rinse'].includes(stage)||action==='settings'))return;
+    if(e.button!==0||dialog.open||(!el&&!selectedPiece&&!washNext[stage]))return;
+    const action=(el||selectedPiece)?.dataset.do||'wipe';
+    // Only the pointer that started driving should stop it on release.
+    if(action==='pedal'&&driving)return;
+    if(pointers.size&&(action==='settings'||(stage!=='drive'&&!adventures.drives.includes(stage)&&!washNext[stage])))return;
+    const drag={el:el||selectedPiece,action,p:point(e),stage};
+    if(adventures.tapStages.includes(stage)&&action.startsWith('piece')){
+      drag.tap=!el?'place':el===selectedPiece?'cancel':'select';
+    }
+    clearSelection();
     hintLater();
+    // A destination tap must both start and end inside the drop area.
+    if(drag.tap&&(locked||(drag.tap==='place'&&!dropAt(action,drag.p))))return;
     world.setPointerCapture(e.pointerId);
-    const drag={el,action,p:point(e),stage};
     pointers.set(e.pointerId,drag);
+    if(drag.tap==='place')return;
     if(destinations(action).length||action.startsWith('piece')){
       const center=new DOMPoint().matrixTransform(el.getScreenCTM()).matrixTransform(world.getScreenCTM().inverse());
       drag.offset={x:center.x-drag.p.x,y:center.y-drag.p.y};
@@ -798,10 +871,13 @@
     const drag=pointers.get(e.pointerId);
     if(!drag)return;
     const p=point(e),{el,action}=drag;
-    if(drag.offset){
-      const pos=objectPosition(drag,p);
+    if(drag.offset||drag.tap){
+      const pos=drag.offset&&objectPosition(drag,p);
+      const allowed=canRelease(drag,p);
+      if(drag.tap&&allowed)drag.moved=true;
+      if(!pos)return;
       el.setAttribute('transform',`translate(${pos.x-drag.center.x} ${pos.y-drag.center.y})`);
-      highlight(action,pos,canRelease(drag,p));
+      highlight(action,pos,allowed);
     }
     if(action==='lever')el.setAttribute('transform',`translate(0 ${Math.min(leverTravel,Math.max(0,p.y-drag.p.y))})`);
     if(/^(wipe|tool|mud)/.test(action)&&stage===drag.stage&&!locked){
@@ -835,6 +911,20 @@
     if(!el?.isConnected)return;
     const p=point(e);
     const distance=Math.hypot(p.x-drag.p.x,p.y-drag.p.y);
+    if(drag.tap){
+      if(locked||dialog.open||stage!==drag.stage)return;
+      const tap=!drag.moved&&distance<44;
+      if(drag.tap==='place'){
+        const drop=tap&&dropAt(action,p);
+        if(drop)act(action,drop.i);
+        return;
+      }
+      if(tap){
+        if(drag.tap==='select')selectPiece(drag);
+        else hintLater();
+        return;
+      }
+    }
     if(drag.offset){
       const drop=dropAt(action,objectPosition(drag,p));
       if(!canRelease(drag,p)){hintLater(180);return}
@@ -848,6 +938,7 @@
   }
   world.addEventListener('pointerup',release);
   world.addEventListener('pointercancel',release);
+  world.addEventListener('lostpointercapture',release);
   world.addEventListener('keydown',e=>{
     keyboard=true;
     const a=e.target.dataset.do;
@@ -864,6 +955,7 @@
   });
   document.addEventListener('visibilitychange',()=>{
     syncMusic();
+    if(!document.hidden)positionDrive(true);
     if(document.hidden){
       clearInputs();stop();
       for(const effect of Object.values(effects))effect.pause();

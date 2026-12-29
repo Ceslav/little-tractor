@@ -13,6 +13,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     howmany:'Kiek iš viso?',left:'Suk į kairę',right:'Suk į dešinę'
   };
   const unlock={excavator:3,truck:5,garage:7,combine:10,fire:15,pond:20};
+  const pondUnlocked=()=>config.wins>=unlock.pond;
   const rewards={1:'Raudonas traktorius',2:'Mėlynas traktorius',[unlock.excavator]:'Ekskavatorius',[unlock.truck]:'Savivartis',[unlock.garage]:'Didysis garažas',[unlock.combine]:'Kombainas',[unlock.fire]:'Gaisrinė',[unlock.pond]:'Žuvyčių tvenkinys'};
   const labels={farm:'Tvartas',build:'Statybos',garage:'Garažas',fruit:'Sodas',grain:'Javai',garden:'Daržas',wood:'Miškas',road:'Kelias',fire:'Gaisrinė',eggs:'Vištidė',snow:'Žiema',memory:'Tvenkinys'};
   const quizzes=['apples','sacks','howmany'];
@@ -27,7 +28,9 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     }
     return items;
   }
-  const buildShape=()=>house(new Date().getHours()>=18||new Date().getHours()<7);
+  let sceneHour;
+  const isNight=()=>sceneHour<6||sceneHour>=21;
+  const buildShape=()=>house(config.weatherEnabled&&(sceneHour>=18||sceneHour<7));
   const seed=path('M0-29Q49 22 0 32Q-50 24 0-29','#b76432');
   const leaf=path('M0 0Q-63-8-44-57Q-5-53 0 0Q5-55 44-57Q60-10 0 0',green,4);
   const carrot=path('M-34-22Q0-45 34-22L3 68Q0 73-3 68Z','#ff7928',5)+at(0,-29,.8,leaf)+line('M-24-5H-5M-14 17H2',5,'#ffb74c');
@@ -45,11 +48,104 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
   const pill=(name,w=222)=>box(-w/2,-31,w,70,30,'#fffbdd')+text(0,16,36,name,ink);
   const hintRing=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#ffffff38" stroke="white" stroke-width="6" stroke-dasharray="11 10"/>`;
   const progress=config.completed;
+  const valley=window.Farm.createValley({config,button,line,state,part,hen,hintRing,advance,later,effect});
+  Object.assign(titles,valley.titles);
+  Object.assign(labels,{bridge:'Tiltas',rescue:'Gelbėjimas',animals:'Kelionė',repair:'Remontas'});
+  drives.push(...Object.keys(valley.routes));
+  const pages={map:['farm','build','fruit','garage','grain'],more:['garden','wood','eggs','fire','road','snow'],valley:Object.keys(valley.icons)};
+  const jobs=Object.values(pages).flat().filter(id=>id!=='garage').concat('memory');
+  const collected=()=>jobs.reduce((total,id)=>total+(progress[id]?1:0),0);
+  const prizes={
+    violet:{required:3,name:'Violetinė spalva'},
+    rims:{required:6,name:'Nauji ratlankiai'},
+    flag:{required:10,name:'Vėliavėlė'},
+    turquoise:{required:15,name:'Turkio spalva'}
+  };
+  const medals=Object.values(prizes);
+  const trackX=270,trackWidth=506;
+  const fillWidth=n=>trackWidth*n/jobs.length;
+  const paints=[...colors,'violet','turquoise'];
+  function paintCount(){
+    const total=collected();
+    return colors.length+Number(total>=prizes.violet.required)+Number(total>=prizes.turquoise.required);
+  }
+  const wheelCount=()=>4+Number(collected()>=prizes.rims.required);
+  const flagUnlocked=()=>collected()>=prizes.flag.required;
+  function medal({required,name},total){
+    const earned=total>=required;
+    const label=`${name}, reikia lipdukų: ${required}, medalis ${earned?'gautas':'negautas'}`;
+    return `<g role="img" aria-label="${label}">`+
+      path('M-29-47H-5L12-5H-11ZM6-47H30L11-5H-12Z',earned?red:'#91a3b4')+
+      dot(0,8,34,ink)+dot(0,8,29,earned?gold:'#d5e0e7')+text(0,19,31,required,ink)+
+      (earned?dot(31,30,18,ink)+line('M22 30L29 37L41 23',5,'white'):'')+'</g>';
+  }
+  function album(icons){
+    const total=collected(),next=medals.find(({required})=>required>total);
+    return rect(-950,-1200,3200,3200,0,'#247489')+box(43,132,1194,506,46,'#fff6d5')+
+      jobs.map((id,i)=>{
+        const earned=!!progress[id],locked=id==='memory'&&!pondUnlocked();
+        const x=184+i%5*228,y=269+Math.floor(i/5)*161;
+        const art=rect(-104,-123,208,151,27,earned?'#ffde70':'#e4e6d9')+
+          `<g opacity="${earned?1:.42}">${at(0,-19,.47,icons[id])}</g>`+
+          text(0,13,27,locked?`${unlock.pond} ★`:labels[id],ink)+(earned?text(78,-84,36,'★',ink):'');
+        if(locked)return at(x,y,1,`<g role="img" aria-label="${labels[id]}, atsirakina surinkus ${unlock.pond} žvaigždučių">${art}</g>`);
+        return button('job-'+id,labels[id]+(earned?', lipdukas gautas':''),x,y,art);
+      }).join('')+
+      text(151,722,48,`${total}/${jobs.length}`)+
+      rect(trackX-6,684,trackWidth+12,33,16,ink)+rect(trackX,690,fillWidth(total),21,10,gold)+
+      medals.map(prize=>at(trackX+fillWidth(prize.required),699,1,medal(prize,total))).join('')+
+      text(1030,696,30,next?'Kitas prizas':'Visi prizai tavo!')+text(1030,739,32,next?.name||'★ ★ ★','#fff3ad');
+  }
+  function weather(){
+    if(!config.weatherEnabled)return '';
+    const hour=sceneHour,night=isNight();
+    const tint=night?'#12204c88':hour<9?'#ffcc6538':hour>=18?'#f75b504d':'transparent';
+    const kind=forecast();
+    const precipitation=kind==='snow'||kind==='rain';
+    return rect(-950,-1200,3200,3200,0,tint)+
+      (night?many(24,i=>dot(i*197%1280,i*71%180,3,'white'))+dot(1122,130,39,'#fff6b8'):
+        precipitation?'':at(hour<9?150:hour>=18?1100:315,151,1,dot(0,0,51,'#fff4a777')+dot(0,0,37,gold)))+
+      (kind==='rainbow'?['#ff6376','#ffab3d','#fff07a','#6fe78b','#63caff','#b399ff'].map((c,i)=>
+        line(`M282 375Q640 ${-210+i*40} 998 375`,19,c)).join(''):'')+
+      `<g class="drift" opacity=".66">${use('cloud',87,163,.67)+use('cloud',867,153,.81)}</g>`+
+      (precipitation?many(48,i=>`<g class="shower" style="animation-delay:-${i*.37}s">${at(i*373%1540-76,i*157%960-130,1,
+        kind==='snow'?dot(0,0,6,'#ffffffdd'):line('M0 0L-7 21',5,'#c7f7ff'))}</g>`):'');
+  }
+  function forecast(){
+    if(!config.weatherEnabled)return 'clear';
+    if(mission==='snow'&&!pages[stage()]&&stage()!=='album')return 'snow';
+    return ['clear','rain','rainbow','snow','clear'][config.wins%5];
+  }
+  function ambience(){
+    const kind=forecast();
+    if(kind==='rain')return 'rain';
+    if(kind==='snow')return 'wind';
+    return config.weatherEnabled&&isNight()?'night':'birds';
+  }
+  function life(){
+    return `<g pointer-events="none">
+      <g class="drift">${many(3,i=>at(320+i*57,137+i%2*18,1,line('M-17 0Q-7-6 0 7Q8-6 17 0',5)))}</g>
+      <g class="wander">${at(368,553,.31,hen)+at(411,565,.21,hen)}</g>
+      <g class="commute">${at(515,381,.19,tractor())}</g>
+      <g color="#ffd859">${many(Math.min(config.wins,12),i=>use('flower',36+i*108,779,.8))}</g>
+    </g>`;
+  }
   const movedSources=new Set();
   let mission='farm',area='map',pieces=[],bag=[],up=false,opened=[],matched=[],light=false,running=false,mode=0;
   const stage=()=>state().stage;
+  function mapJob(id,x,y,art,badgeX=112,badgeY=-25){
+    const times=progress[id];
+    let label=labels[id];
+    if(times){
+      label+=`, atlikta kartų: ${times}`;
+      const mark=times===1?'★':times>99?'×99+':`×${times}`;
+      const size=times===1?35:times>99?21:25;
+      art+=at(badgeX,badgeY,1,dot(0,0,32,ink)+text(0,size*.35,size,mark,'#ffdb39'));
+    }
+    return button('job-'+id,label,x,y,art);
+  }
   function map(){
-    const first=stage()==='map';
+    const first=stage()==='map',last=stage()==='valley';
     const roads='M-200 580Q140 735 226 341Q321 185 590 393Q662 454 973 288Q1232 163 1083 581Q1034 766 707 599Q552 510 242 622L-200 738';
     let art=rect(-950,-1200,3200,3200,0,'url(#grass)')+
       many(44,i=>use('tree',i*55-530,155+i%4*13,.72+i%3*.16))+
@@ -57,7 +153,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
       line('M-50 219Q364 522 659 406T1360 437',106,'#fff6b8')+line('M-50 219Q364 522 659 406T1360 437',85,'#42c6f4')+
       line(roads,93,'#c28736')+line(roads,81,'#ffdc89')+
       many(8,i=>at(538+i*23,419,1,box(-10,-49,24,112,4,'#b8763b')))+
-      many(12,i=>use('bush',i*180-435,844,.98));
+      many(12,i=>use('bush',i*180-435,844,.98))+weather()+life();
     const artByJob={
       farm:use('barn',-123,-20,.91)+use('cow',45,-138,.67),
       build:(progress.build?at(-38,-106,.53,buildShape()):rect(-128,-64,236,48,8,'#d99946'))+at(-54,-154,.43,excavator()),
@@ -68,42 +164,65 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
       wood:use('tree',-83,-24,.9)+use('tree',23,-30,1.11)+use('tree',81,-40,.66)+at(0,-42,1,log(226)),
       road:at(-115,-154,.45,roller),fire:at(-123,-151,.45,truck(0,false,true)),
       eggs:at(-32,-100,1,hen)+at(63,-53,.86,egg),snow:dot(0,-72,69,'white')+dot(0,-162,54,'white')+dot(-15,-174,7,ink)+dot(15,-174,7,ink)+path('M0-163L39-147H0Z','#fa8424',3),
-      memory:at(0,-85,1.5,fish(0))
+      memory:at(0,-85,1.5,fish(0)),...valley.icons
     };
-    const locations=first?['farm','build','fruit','garage','grain']:['garden','wood','eggs','fire','road','snow'];
-    const coords=[[198,325],[638,333],[1050,319],[208,644],[636,635],[1038,620]];
+    if(stage()==='album')return album(artByJob);
+    if(progress.grain)artByJob.grain+=box(53,-155,104,144,9,'#895837')+
+      path('M39-152L104-196L171-152Z',red)+many(Math.min(3,progress.grain),i=>at(96,-36-43*i,.39,sack));
+    if(progress.garden)artByJob.garden+=many(4,i=>at(i*73-111,-150,.35+.12*Math.min(3,progress.garden),leaf));
+    if(progress.farm)artByJob.farm+=use('cow',-107,-73,.32);
+    if(progress.fruit)artByJob.fruit+=many(Math.min(3,progress.fruit),i=>at(-118+i*34,-35,.42,apple(true)));
+    if(progress.wood)artByJob.wood=at(0,-29,1,artByJob.wood)+at(0,-27,.73,log(253));
+    if(progress.road)artByJob.road=box(-145,-58,297,66,8,'#53677a')+line('M-133-23H-65M-32-23H46M72-23H134',7,'white')+at(0,-31,1,artByJob.road);
+    if(progress.snow)artByJob.snow+=box(-58,-221,116,17,7,ink)+box(-39,-266,78,51,7,ink);
+    if(progress.fire)artByJob.fire+=at(-119,-146,.8,drop);
+    if(progress.rescue)artByJob.rescue+=at(-121,-141,.49,leaf);
+    if(progress.animals)artByJob.animals+=at(118,-114,.38,hen);
+    if(progress.repair)artByJob.repair+=at(-25,-100,1,dot(0,0,35,green)+line('M-17 0L-3 15L19-15',10,'white'));
+    if(progress.eggs)artByJob.eggs+=at(106,-134,.43,hen);
+    if(progress.bridge)art+=many(2,i=>box(521,362+i*108,212,16,6,'#fca638'));
+    const locations=pages[stage()];
+    const coords=last?[[319,333],[937,333],[319,639],[937,639]]:[[198,325],[638,333],[1050,319],[208,644],[636,635],[1038,620]];
     locations.forEach((id,i)=>{
       const [x,y]=coords[i];
-      art+=button('job-'+id,labels[id],x,y,rect(-156,-224,312,281,50,'transparent')+shadow(0,-10,150)+
-        `<g class="bob">${artByJob[id]}</g>`+pill(labels[id])+
-        (progress[id]?at(112,-25,1,dot(0,0,32,ink)+text(0,13,35,'★','#ffdb39')):''));
+      art+=mapJob(id,x,y,rect(-156,-224,312,281,50,'transparent')+shadow(0,-10,150)+
+        `<g class="bob">${artByJob[id]}</g>`+pill(labels[id]));
     });
     if(first){
       art+=button('page-more','Dar daugiau',1037,602,dot(0,7,88,ink)+dot(0,0,87,'white')+dot(0,0,78,gold)+line('M-39 0H43M11-34L45 0L11 34',17)+at(0,106,1,pill('Dar daugiau',264)),'hint');
-    }else art+=button('page-map','Atgal į ūkį',637,746,pill('‹  Į ūkį'));
-    art+=at(202,67,1,box(-72,-36,144,72,35,'#fff7dd')+text(0,15,37,`★ ${config.wins}`,ink));
-    if(config.wins>=unlock.pond)art+=button('job-memory','Tvenkinys',1054,71,dot(0,0,58,blue)+at(0,0,.68,fish(0)));
+    }else if(last)art+=button('page-more','Atgal už upelio',640,743,pill('‹ Už upelio',280));
+    else art+=button('page-map','Atgal į ūkį',447,746,pill('‹  Į ūkį'))+
+      button('page-valley','Slėnis',827,746,pill('Slėnis  ›',254),'hint');
+    art+=button('page-album',`Lipdukai, žvaigždučių: ${config.wins}`,213,65,box(-76,-50,152,100,26,'#fff7dd')+text(0,-3,34,`★ ${config.wins}`,ink)+text(0,32,25,'Lipdukai',ink));
+    if(pondUnlocked())art+=mapJob('memory',1054,71,dot(0,0,58,blue)+at(0,0,.68,fish(0)),46,-31);
     return art;
   }
   const garage=config.garage;
+  if(garage.color>=paintCount())garage.color=0;
+  if(garage.wheels>=wheelCount())garage.wheels=0;
+  const myTractor=trailer=>customTractor(paints[garage.color],garage.wheels,garage.tool,trailer,garage.flag&&flagUnlocked());
+  function driveVehicle(effects){
+    if(valley.routes[stage()])return valley.vehicle(effects);
+    return (stage()==='truck'?truck(1+Math.min(2,state().choices-1)):vehicle())+effects;
+  }
   function vehicle(){
-    if(stage()==='truck')return truck(1+Math.min(2,state().choices-1));
     if(mode===1)return excavator();
     if(mode===2||mode===4)return truck(0,false,mode===4);
     if(mode===3)return combine();
-    return customTractor(colors[garage.color],garage.wheels,garage.tool,garage.trailer);
+    return myTractor(garage.trailer);
   }
   function garageView(){
     const extras=garage.trailer&&!mode;
     const controls=[
-      ...(config.wins>=unlock.excavator?[['machine',at(-48,-34,.18,mode?vehicle():tractor()),'Keisti techniką']]:[]),
+      ...(config.wins>=unlock.excavator&&config.wins<unlock.garage?[['machine',at(-48,-34,.18,mode?vehicle():tractor()),'Keisti techniką']]:[]),
       ...mode?[]:[
         ['color',many(3,i=>dot(i*25-25,0,21,`url(#${colors[i]})`)),'Spalva'],
         ['wheels',use('wheel',0,0,.4),'Ratai'],
-        ['tool',at(-44,-19,.47,bucket()),'Kaušas, šakės ar plūgas'],
-        ['trailer',at(65,-34,.29,customTractor('green',0,0,true).split('<ellipse')[0]),'Priekaba']
+      ['tool',at(-44,-19,.47,bucket()),'Kaušas, šakės ar plūgas'],
+        ...(flagUnlocked()?[['flag',line('M-18 27V-29',6)+path('M-17-28L30-13L-17 2Z',red),prizes.flag.name,garage.flag]]:[]),
+        ['trailer',at(65,-34,.29,customTractor('green',0,0,true).split('<ellipse')[0]),'Priekaba',garage.trailer]
       ],
-      ['engine',text(0,14,39,'⏻',ink),'Variklis'],['light',circle('light',48),'Žibintai'],
+      ['engine',text(0,14,39,'⏻',ink),'Variklis',running],['light',circle('light',48),'Žibintai',light],
       ['horn',circle('horn',48),'Signalas'],...mode?[]:[['wash',at(0,0,.69,drop),'Plovykla']],
       ['ride',circle('pedal',55,green),'Važiuoti']
     ];
@@ -114,18 +233,20 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
         box(-60,-46,120,92,22,mode===i?gold:'white')+at(-53,-32,.19,icon));
     }):'';
     return showroom+at(640,163,1,pill(machines[mode][0],353))+
-      at(extras?545:324,212,extras?.96:1.04,`<g class="${running?'moving':''}"><g class="motor">${vehicle()}${running?smoke:''}</g></g>`+
+      at(extras?545:324,extras?264:212,extras?.96:1.04,`<g class="${running?'moving':''}"><g class="motor">${vehicle()}${running?smoke:''}</g></g>`+
       (light?path('M478 174L835 35V327L478 216Z','#fff78fa3',0)+at(300,12,1,`<g class="beacon">${dot(0,0,21,gold)}</g>`):''))+
       many(controls.length,i=>{
-        const [id,icon,label]=controls[i];
-        return button('free-'+id,label,row(controls.length,i,123),681,dot(0,6,56,ink)+dot(0,0,56,'white')+icon);
+        const [id,icon,label,pressed]=controls[i];
+        const step=Math.min(123,1230/controls.length);
+        return button('free-'+id,label,row(controls.length,i,step),681,at(0,0,step/123,dot(0,6,56,ink)+dot(0,0,56,'white')+icon),'',pressed);
       });
   }
   function garageAction(key){
     if(key.startsWith('select'))mode=+key.slice(6);
     if(key==='machine')mode=(mode+1)%machines.filter(([,score])=>config.wins>=score).length;
-    if(key==='color')garage.color=(garage.color+1)%colors.length;
-    if(key==='wheels')garage.wheels=(garage.wheels+1)%4;
+    if(key==='color')garage.color=(garage.color+1)%paintCount();
+    if(key==='wheels')garage.wheels=(garage.wheels+1)%wheelCount();
+    if(key==='flag')garage.flag=!garage.flag;
     if(key==='tool')garage.tool=(garage.tool+1)%4;
     if(key==='trailer')garage.trailer=!garage.trailer;
     if(key==='light')light=!light;
@@ -137,15 +258,18 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     save();render();
   }
   function start(id){
-    mission=id;area=stage();mode=0;light=false;running=false;
+    mission=id;
+    if(stage()!=='album')area=stage();
+    mode=0;light=false;running=false;
     state().prepare();
     const first={farm:config.wins?'fleet':'wheels',build:'assemble',fruit:state().choices>1?'compare':'big',road:'road',snow:random(2)?'left':'right'};
     enter(first[id]||id);
   }
   function prepare(s){
+    sceneHour=new Date().getHours();
     movedSources.clear();
     pieces=[];
-    if(s==='map'||s==='more'){area=s;running=false}
+    if(pages[s]){area=s;running=false}
     if(s==='dig')up=false;
     if(s==='memory'){opened=[];matched=[];bag=shuffle([0,0,1,1,2,2])}
     if(s==='compare')bag=shuffle([1,2+random(state().choices-1)]);
@@ -171,7 +295,8 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
   function part(x,y,art,to,label,valid=true,r=88,source){
     const i=pieces.length;
     pieces.push({x,y,to:{...to,r},valid,source});
-    return button('piece'+i,label,x,y,dot(0,0,50,'transparent')+art,'hint');
+    const pressed=valley.tapStages.includes(stage())?false:undefined;
+    return button('piece'+i,label,x,y,dot(0,0,50,'transparent')+art,'hint',pressed);
   }
   function puzzle(){
     const s=stage(),idx=phases.indexOf(s),{count}=state();
@@ -326,16 +451,19 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     }
   }
   function quizArt(){
-    const item={grain:sack,fruit:apple(bagColor),garden:carrot,eggs:egg,fire:drop}[mission];
+    const item={grain:sack,fruit:apple(bagColor),garden:carrot,eggs:egg,fire:drop,
+      animals:`<g role="img" aria-label="Vištytė">${valley.chicken}</g>`}[mission];
     return tray(item,goal(),true);
   }
   let bagColor=false;
   function draw(){
     pieces=[];
     const s=stage();
+    if(pages[s]||s==='album')return map();
+    if(valley.titles[s])return valley.draw();
     if(quizzes.includes(s))return quizArt();
     if(phases.includes(s))return puzzle();
-    const views={map,more:map,garage:garageView,assemble:puzzle,dig,tip:dig,compare,red:fruit,yellow:fruit,big:fruit,
+    const views={garage:garageView,assemble:puzzle,dig,tip:dig,compare,red:fruit,yellow:fruit,big:fruit,
       grain:harvest,wood:forestry,road,roadline:finishRoad,garden:crops,water:crops,carrots:crops,eggs:crops,fire:firefighting,snow,memory,left:turn,right:turn};
     return views[s]?.()||'';
   }
@@ -344,7 +472,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     const piece=pieces[+action.slice(5)];
     if(!piece||!piece.valid)return [];
     const s=stage(),{used}=state();
-    if(['big','red','yellow','eggs','carrots'].includes(s))return [{...piece.to,rx:380,ry:125}];
+    if(['big','red','yellow','eggs','carrots','animals'].includes(s))return [{...piece.to,rx:380,ry:s==='animals'?135:125}];
     if(phases.includes(s)){
       const p=houseParts[phases.indexOf(s)];
       return Array.from({length:p.n},(_,i)=>({x:row(p.n,i,p.space),y:374+p.y,r:63,i})).filter(t=>!used.includes(t.i));
@@ -355,6 +483,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     return [piece.to];
   }
   function hint(){
+    if(drives.includes(stage()))return 'pedal';
     if(stage()==='compare')return 'basket'+bag.indexOf(Math.max(...bag));
     if(stage()==='garage')return 'free-ride';
     if(pieces.length)return 'piece'+pieces.findIndex(p=>p.valid);
@@ -363,6 +492,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
   function dropPiece(i,slot){
     const s=stage(),{count,choices}=state(),n=count+1;
     if(!pieces[i]?.valid){wrongMove();return}
+    if(valley.drop(pieces[i]))return;
     if(s==='dig'){
       up=!up;effect('bolt');
       if(up){render();say('dump');return}
@@ -387,6 +517,7 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
     else if(a.startsWith('job-'))start(a.slice(4));
     else if(a.startsWith('free-'))garageAction(a.slice(5));
     else if(a.startsWith('piece'))dropPiece(+a.slice(5),slot);
+    else if(a.startsWith('bolt'))valley.tighten(+a.slice(4));
     else if(a.startsWith('basket')){
       if(a===hint()){say(15);later('big')}
       else wrongMove();
@@ -397,16 +528,21 @@ window.Farm.createAdventures = function({config,button,text,line,circle,save,ent
   }
   function stats(){
     const jobs=Object.entries(labels).filter(([id])=>id!=='garage').map(([id,name])=>`${name}: ${progress[id]||0}`);
-    return jobs.join(' · ')+'<hr>'+Object.entries(rewards).map(([n,name])=>`${config.wins>=n?'✓':'☆'} ${n} – ${name}`).join('<br>');
+    return jobs.join(' · ')+'<hr>'+Object.entries(rewards).map(([n,name])=>`${config.wins>=n?'✓':'☆'} ${n} – ${name}`).join('<br>')+
+      '<hr>Lipdukai: '+collected()+'<br>'+medals.map(({required,name})=>`${collected()>=required?'✓':'☆'} ${required} – ${name}`).join('<br>');
   }
   function award(){
+    if(valley.icons[mission])return at(640,577,1.65,valley.icons[mission]);
     const art={build:at(640,410,1.02,buildShape()),fruit:at(640,584,1.25,tree),grain:at(348,228,1.06,combine()),
       garden:many(3,i=>at(429+i*201,425,1.89,carrot)),eggs:at(630,439,1.8,hen),fire:at(343,231,1.07,truck(0,false,true)),
       wood:at(645,402,1.55,log(370)),snow:at(317,232,1,customTractor('glass',0,3,false)),road:at(349,235,1.06,roller),memory:at(640,420,3,fish(1))};
     return art[mission]||'';
   }
-  return {draw,action,prepare,targets,hint,instruction,stats,award,vehicle,roadY,drives,quizzes,titles,labels,rewards,
+  return {draw,action,prepare,targets,hint,instruction,stats,award,driveVehicle,roadY,drives,quizzes,titles,labels,rewards,
+    pages,weather,ambience,road:valley.road,boardTerrain:valley.boardTerrain,routes:valley.routes,
+    tapStages:valley.tapStages,get afterQuiz(){return valley.afterQuiz(mission)||'win'},
+    get sticker(){return progress[mission]===1?(medals.find(({required})=>required===collected())?.name||'Naujas lipdukas!'):''},
     get mission(){return mission},get area(){return area},get running(){return running},get mode(){return mode},
     get name(){return stage()==='dig'&&up?titles.dump:titles[stage()]},
-    get garageArt(){return customTractor(colors[garage.color],garage.wheels,garage.tool,false)}};
+    get garageArt(){return myTractor(false)}};
 };

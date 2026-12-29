@@ -41,13 +41,13 @@
     dot(401,250,93,ink)+dot(401,250,83,'#b1c9d2')+dot(401,250,46,'#638095')+dot(401,250,18,gold);
   const cart=box(-346,160,343,39,8,ink)+box(-402,69,348,118,15,red)+
     many(4,i=>rect(-377+i*82,89,41,74,8,'#a93228'))+use('wheel',-228,249,.91);
-  function customTractor(color,wheels,attachment,trailer){
-    const tires=[gold,red,glass,'url(#milk)'];
+  function customTractor(color,wheels,attachment,trailer,flag=false){
+    const tires=[gold,red,glass,'url(#milk)','url(#violet)'];
     const tool=['',bucket(),path('M0 0H43L60 66L163 76L57 96L28 21H0Z','#93acb6'),
       path('M0 0H53V-28H104Q66 55 145 88H52V26H0Z',red)][attachment];
     return (trailer?cart:'')+window.Farm.tractor(false,false).replaceAll('url(#green)',`url(#${color})`)+
       [[137,242,1],[412,266,.77]].map(([x,y,k])=>at(x,y,k,use('wheel')+dot(0,0,58,tires[wheels])+dot(0,0,29,ink)+dot(0,0,20,'#d7e7ed'))).join('')+
-      at(485,231,.89,tool);
+      at(485,231,.89,tool)+(flag?path('M93 41V-47H-5L23-14L-5 14H93Z',gold)+dot(58,-16,16,red):'');
   }
   const houseParts=[
     {name:'base',label:'Pamatas',n:3,y:151,space:151,art:box(-75,-24,150,48,9,'#93a9b5')},
